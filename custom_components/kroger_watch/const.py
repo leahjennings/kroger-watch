@@ -29,12 +29,20 @@ DEFAULT_FREQUENT_COUNT = 15
 DEFAULT_FREQUENT_DAYS = 90
 DEFAULT_FREQUENT_MIN = 2
 
+OPT_AD_ENABLED = "weekly_ad_enabled"
+OPT_AD_ZIP = "weekly_ad_zip"
+OPT_AD_TERMS = "weekly_ad_terms"
+OPT_AD_FILTER = "weekly_ad_filter"
+DEFAULT_AD_TERMS = "coca-cola, coke, pepsi, dr pepper, sprite, soda"
+DEFAULT_AD_FILTER = "12 pk, 12pk, 12 pack, 12 ct, 12 oz cans"
+
 MODALITIES = ["DELIVERY", "PICKUP"]
 
 OUT_OF_STOCK = "TEMPORARILY_OUT_OF_STOCK"
 
 EVENT_SALE = f"{DOMAIN}_sale"
 EVENT_AVAILABLE = f"{DOMAIN}_available"
+EVENT_AD_DEAL = f"{DOMAIN}_ad_deal"
 
 SOURCE_WATCHLIST = "watchlist"
 SOURCE_FREQUENT = "frequent"
@@ -45,3 +53,4 @@ SERVICE_LOG_PURCHASE = "log_purchase"
 SERVICE_REBUILD_FREQUENT = "rebuild_frequent"
 SERVICE_STOP_WATCHING = "stop_watching"
 SERVICE_WATCH = "watch"
+SERVICE_CHECK_WEEKLY_AD = "check_weekly_ad"

@@ -1,0 +1,20 @@
+# Replace notify.mobile_app_YOUR_PHONE with your phone's notify action.
+alias: "Kroger: weekly ad deal"
+description: "Notify when Kroger's weekly ad has a buy-get deal you're watching for (soda 12 packs by default)."
+mode: queued
+max: 25
+triggers:
+  - trigger: event
+    event_type: kroger_watch_ad_deal
+actions:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: "Kroger ad: {{ trigger.event.data.deal }}"
+      message: >-
+        {{ trigger.event.data.name }}{{ ' (' ~ trigger.event.data.price_text ~ ')' if trigger.event.data.price_text else '' }}.{% if trigger.event.data.valid_to %} Ends {{ as_timestamp(trigger.event.data.valid_to) | timestamp_custom('%a %b %-d') }}.{% endif %}
+      data:
+        group: kroger
+        tag: "kroger-ad-{{ trigger.event.data.id }}"
+        url: "https://www.kroger.com/weeklyad"
+        clickAction: "https://www.kroger.com/weeklyad"
+        image: "{{ trigger.event.data.image_url }}"

@@ -14,6 +14,7 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .api import KrogerApiError, pick_best_match
 from .const import (
@@ -22,12 +23,14 @@ from .const import (
     MODALITIES,
     OPT_MODALITY,
     SERVICE_ADD_TO_CART,
+    SERVICE_CHECK_WEEKLY_AD,
     SERVICE_LOG_PURCHASE,
     SERVICE_REBUILD_FREQUENT,
     SERVICE_SEARCH,
     SERVICE_STOP_WATCHING,
     SERVICE_WATCH,
 )
+from .weekly_ad import matches_filter, split_terms
 
 if TYPE_CHECKING:
     from . import KrogerConfigEntry
@@ -65,6 +68,8 @@ STOP_SCHEMA = vol.All(
 )
 
 WATCH_SCHEMA = vol.Schema({vol.Required(ATTR_TERM): cv.string})
+
+CHECK_AD_SCHEMA = vol.Schema({vol.Optional(ATTR_TERM): cv.string})
 
 LOG_SCHEMA = vol.All(
     vol.Schema(
@@ -180,6 +185,31 @@ def async_setup_services(hass: HomeAssistant) -> None:
         coordinator.add_watch(call.data[ATTR_TERM])
         await coordinator.async_refresh()
 
+    async def check_weekly_ad(call: ServiceCall) -> ServiceResponse:
+        """Show every Kroger weekly-ad item for a term, and which count as deals."""
+        entry = _entry(hass)
+        weekly_ad = entry.runtime_data.weekly_ad
+        terms = split_terms(call.data.get(ATTR_TERM) or "") or weekly_ad.terms
+        try:
+            items = await weekly_ad.async_search(terms)
+        except UpdateFailed as err:
+            raise HomeAssistantError(str(err)) from err
+        if not call.data.get(ATTR_TERM):
+            await weekly_ad.async_refresh()
+        return {
+            "zip_code": weekly_ad.zip_code,
+            "terms": terms,
+            "kroger_items": [
+                {
+                    **item.as_dict(),
+                    "multi_buy": item.is_multi_buy,
+                    "passes_filter": matches_filter(item, weekly_ad.filters),
+                    "text": item.all_text,
+                }
+                for item in items
+            ],
+        }
+
     async def rebuild_frequent(call: ServiceCall) -> ServiceResponse:
         entry = _entry(hass)
         frequent = entry.runtime_data.coordinator.rebuild_frequent()
@@ -200,6 +230,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_STOP_WATCHING, stop_watching, schema=STOP_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_WATCH, watch, schema=WATCH_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CHECK_WEEKLY_AD,
+        check_weekly_ad,
+        schema=CHECK_AD_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_SEARCH,

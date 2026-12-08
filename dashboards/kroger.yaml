@@ -28,6 +28,21 @@ views:
               options:
                 name: "Type an item, then press Return"
 
+      - type: markdown
+        title: Weekly ad deals
+        content: >-
+          {% set s = states.sensor | selectattr('attributes.ad_deals', 'defined') | list | first %}
+          {% if s is not defined or s.state in ['unavailable', 'unknown'] %}
+          Couldn't check the weekly ad right now.
+          {% elif s.attributes.ad_deals | count == 0 %}
+          No buy-get deals on your list in this week's ad.
+          {% else %}
+          {% for d in s.attributes.ad_deals %}
+          **{{ d.deal }}**: {{ d.name }}{% if d.price_text %} ({{ d.price_text }}){% endif %}{% if d.valid_to %}, ends {{ as_timestamp(d.valid_to) | timestamp_custom('%a %b %-d') }}{% endif %}
+
+          {% endfor %}
+          {% endif %}
+
       - type: custom:auto-entities
         card:
           type: grid

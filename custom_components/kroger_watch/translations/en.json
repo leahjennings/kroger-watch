@@ -58,10 +58,16 @@
           "cart_modality": "Add to cart for",
           "frequent_count": "Frequently bought list size",
           "frequent_days": "Look back over",
-          "frequent_min_purchases": "Minimum purchases to count as frequent"
+          "frequent_min_purchases": "Minimum purchases to count as frequent",
+          "weekly_ad_enabled": "Check the weekly ad for multi-buy deals",
+          "weekly_ad_zip": "Weekly ad ZIP code",
+          "weekly_ad_terms": "Weekly ad search terms",
+          "weekly_ad_filter": "Only deals mentioning"
         },
         "data_description": {
-          "frequent_count": "Set to 0 to turn the auto list off."
+          "frequent_count": "Set to 0 to turn the auto list off.",
+          "weekly_ad_terms": "Comma-separated. Each term is searched in Kroger's weekly ad.",
+          "weekly_ad_filter": "Comma-separated. A deal must mention at least one of these (for example 12 pk). Leave blank for every buy-get deal found by the search terms."
         }
       }
     }
@@ -158,6 +164,16 @@
         "product_id": {
           "name": "Product ID",
           "description": "13-digit Kroger product ID."
+        }
+      }
+    },
+    "check_weekly_ad": {
+      "name": "Check weekly ad",
+      "description": "Shows every Kroger weekly-ad item found for a search term and whether it counts as a buy-get deal. Leave the term blank to run your saved search.",
+      "fields": {
+        "term": {
+          "name": "Search term",
+          "description": "For example: doritos. Comma-separate several."
         }
       }
     }

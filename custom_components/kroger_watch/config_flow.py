@@ -16,6 +16,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -23,6 +24,7 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
 )
 
 from .api import KrogerApi, KrogerApiError, Location
@@ -30,6 +32,8 @@ from .const import (
     CONF_LOCATION_ID,
     CONF_LOCATION_NAME,
     CONF_ZIP,
+    DEFAULT_AD_FILTER,
+    DEFAULT_AD_TERMS,
     DEFAULT_FREQUENT_COUNT,
     DEFAULT_FREQUENT_DAYS,
     DEFAULT_FREQUENT_MIN,
@@ -38,6 +42,10 @@ from .const import (
     DEFAULT_ZIP,
     DOMAIN,
     MODALITIES,
+    OPT_AD_ENABLED,
+    OPT_AD_FILTER,
+    OPT_AD_TERMS,
+    OPT_AD_ZIP,
     OPT_FREQUENT_COUNT,
     OPT_FREQUENT_DAYS,
     OPT_FREQUENT_MIN,
@@ -201,12 +209,10 @@ class KrogerOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    key: int(value) if key != OPT_MODALITY else value
-                    for key, value in user_input.items()
-                }
-            )
+            data = dict(user_input)
+            for key in (OPT_SCAN_HOURS, OPT_FREQUENT_COUNT, OPT_FREQUENT_DAYS, OPT_FREQUENT_MIN):
+                data[key] = int(data[key])
+            return self.async_create_entry(data=data)
 
         opts = self.config_entry.options
         schema = vol.Schema(
@@ -233,6 +239,18 @@ class KrogerOptionsFlow(OptionsFlow):
                     OPT_FREQUENT_MIN,
                     default=opts.get(OPT_FREQUENT_MIN, DEFAULT_FREQUENT_MIN),
                 ): _number(1, 10, "purchases"),
+                vol.Required(
+                    OPT_AD_ENABLED, default=opts.get(OPT_AD_ENABLED, True)
+                ): BooleanSelector(),
+                vol.Required(
+                    OPT_AD_ZIP, default=opts.get(OPT_AD_ZIP, DEFAULT_ZIP)
+                ): TextSelector(),
+                vol.Required(
+                    OPT_AD_TERMS, default=opts.get(OPT_AD_TERMS, DEFAULT_AD_TERMS)
+                ): TextSelector(),
+                vol.Optional(
+                    OPT_AD_FILTER, default=opts.get(OPT_AD_FILTER, DEFAULT_AD_FILTER)
+                ): TextSelector(),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

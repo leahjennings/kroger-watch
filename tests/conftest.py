@@ -80,8 +80,19 @@ def products() -> dict[str, dict]:
     return copy.deepcopy(BASE_PRODUCTS)
 
 
+FLIPP_SEARCH = "https://backflipp.wishabi.com/flipp/items/search"
+
+
 @pytest.fixture
-def kroger_api(aioclient_mock: AiohttpClientMocker, products: dict[str, dict]) -> AiohttpClientMocker:
+def flipp_items() -> dict[str, list[dict]]:
+    """Weekly ad items Flipp returns, by search term."""
+    return {}
+
+
+@pytest.fixture
+def kroger_api(
+    aioclient_mock: AiohttpClientMocker, products: dict[str, dict], flipp_items: dict[str, list[dict]]
+) -> AiohttpClientMocker:
     """Mock the Kroger REST API."""
 
     async def products_side_effect(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
@@ -118,6 +129,13 @@ def kroger_api(aioclient_mock: AiohttpClientMocker, products: dict[str, dict]) -
         },
     )
     aioclient_mock.put(f"{API_BASE}/cart/add", status=204)
+
+    async def flipp_side_effect(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
+        assert url.query["postal_code"] == "47130"
+        items = flipp_items.get(url.query["q"], [])
+        return AiohttpClientMockResponse(method, url, json={"items": items, "ecom_items": []})
+
+    aioclient_mock.get(FLIPP_SEARCH, side_effect=flipp_side_effect)
     return aioclient_mock
 
 

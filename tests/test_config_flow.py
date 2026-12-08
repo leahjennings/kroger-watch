@@ -108,11 +108,15 @@ async def test_options_flow(hass: HomeAssistant, kroger_api, setup_credentials, 
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert config_entry.options == {
+    expected = {
         "scan_interval_hours": 6,
         "cart_modality": "PICKUP",
         "frequent_count": 10,
         "frequent_days": 60,
         "frequent_min_purchases": 3,
+        "weekly_ad_enabled": True,
+        "weekly_ad_zip": "47130",
     }
+    assert {k: config_entry.options[k] for k in expected} == expected
+    assert "coca-cola" in config_entry.options["weekly_ad_terms"]
     assert config_entry.runtime_data.coordinator.update_interval.total_seconds() == 6 * 3600

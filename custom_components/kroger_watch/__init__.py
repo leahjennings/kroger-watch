@@ -19,6 +19,7 @@ from .const import DOMAIN
 from .coordinator import KrogerCoordinator
 from .services import async_setup_services
 from .storage import KrogerStorage
+from .weekly_ad import WeeklyAdCoordinator
 
 PLATFORMS = [Platform.SENSOR, Platform.TEXT, Platform.TODO]
 
@@ -32,6 +33,7 @@ class KrogerRuntime:
     api: KrogerApi
     storage: KrogerStorage
     coordinator: KrogerCoordinator
+    weekly_ad: WeeklyAdCoordinator
 
 
 type KrogerConfigEntry = ConfigEntry[KrogerRuntime]
@@ -68,7 +70,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: KrogerConfigEntry) -> bo
     coordinator = KrogerCoordinator(hass, entry, api, storage)
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = KrogerRuntime(api=api, storage=storage, coordinator=coordinator)
+    weekly_ad = WeeklyAdCoordinator(hass, entry, storage)
+    # The weekly ad is unofficial; never let it block setup.
+    await weekly_ad.async_refresh()
+
+    entry.runtime_data = KrogerRuntime(
+        api=api, storage=storage, coordinator=coordinator, weekly_ad=weekly_ad
+    )
 
     entry.async_on_unload(
         async_track_time_change(

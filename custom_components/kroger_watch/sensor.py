@@ -8,11 +8,13 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import Product
 from .const import DOMAIN, SOURCE_WATCHLIST
 from .coordinator import KrogerCoordinator
-from .entity import KrogerEntity
+from .entity import KrogerEntity, kroger_device_info
+from .weekly_ad import WeeklyAdCoordinator
 
 if TYPE_CHECKING:
     from . import KrogerConfigEntry
@@ -27,7 +29,13 @@ async def async_setup_entry(
 ) -> None:
     """Create sensors, adding and removing product sensors as lists change."""
     coordinator = entry.runtime_data.coordinator
-    async_add_entities([KrogerOnSaleSensor(coordinator), KrogerWatchingSensor(coordinator)])
+    async_add_entities(
+        [
+            KrogerOnSaleSensor(coordinator),
+            KrogerWatchingSensor(coordinator),
+            KrogerAdDealsSensor(entry.runtime_data.weekly_ad, coordinator),
+        ]
+    )
 
     known: set[str] = set()
     registry = er.async_get(hass)
@@ -204,4 +212,40 @@ class KrogerWatchingSensor(KrogerEntity, SensorEntity):
             "not_found_at_store": [
                 pid for pid in self.coordinator.sources if pid not in data
             ],
+        }
+
+
+class KrogerAdDealsSensor(CoordinatorEntity[WeeklyAdCoordinator], SensorEntity):
+    """Buy-X-get-Y deals in this week's Kroger ad that match your filter."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Weekly ad deals"
+    _attr_icon = "mdi:newspaper-variant-outline"
+    _attr_native_unit_of_measurement = "deals"
+
+    def __init__(self, weekly_ad: WeeklyAdCoordinator, main: KrogerCoordinator) -> None:
+        super().__init__(weekly_ad)
+        self._attr_unique_id = f"{main.config_entry.entry_id}_weekly_ad_deals"
+        self._attr_device_info = kroger_device_info(main)
+
+    @property
+    def available(self) -> bool:
+        # Stay available with the last good list if one check fails.
+        return self.coordinator.data is not None
+
+    @property
+    def native_value(self) -> int | None:
+        if self.coordinator.data is None:
+            return None
+        return len(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "ad_deals": [d.as_dict() for d in self.coordinator.data or []],
+            "kroger_ad_items_checked": self.coordinator.kroger_items_seen,
+            "search_terms": self.coordinator.terms,
+            "filter": self.coordinator.filters,
+            "zip_code": self.coordinator.zip_code,
+            "last_check_ok": self.coordinator.last_update_success,
         }

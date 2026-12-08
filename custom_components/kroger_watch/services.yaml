@@ -78,3 +78,10 @@ stop_watching:
     product_id:
       selector:
         text:
+
+check_weekly_ad:
+  fields:
+    term:
+      example: "doritos"
+      selector:
+        text:

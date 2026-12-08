@@ -75,3 +75,47 @@ async def test_notifications_and_button(
     hass.bus.async_fire("mobile_app_notification_action", {"action": "SOMETHING_ELSE"})
     await hass.async_block_till_done()
     assert len([c for c in kroger_api.mock_calls if c[0].lower() == "put"]) == before
+
+
+async def test_weekly_ad_notification_and_card(
+    hass: HomeAssistant, kroger_api, setup_credentials, config_entry
+) -> None:
+    from homeassistant.helpers.template import Template
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    calls = async_mock_service(hass, "notify", "mobile_app_YOUR_PHONE")
+    config = yaml.safe_load(AUTOMATIONS.read_text())
+    assert await async_setup_component(hass, "automation", {"automation": config})
+    await hass.async_block_till_done()
+
+    deal = {
+        "id": "111",
+        "name": "Coca-Cola Soft Drinks, 12 pk",
+        "deal": "Buy 3 Get 2 FREE",
+        "price_text": "$8.99 with Card",
+        "valid_to": "2026-12-09T04:59:59+00:00",
+        "image_url": None,
+    }
+    hass.bus.async_fire("kroger_watch_ad_deal", deal)
+    await hass.async_block_till_done()
+    assert calls[-1].data["title"] == "Kroger ad: Buy 3 Get 2 FREE"
+    assert calls[-1].data["message"].startswith(
+        "Coca-Cola Soft Drinks, 12 pk ($8.99 with Card). Ends "
+    )
+
+    # Dashboard markdown card renders the sensor's deals.
+    dashboard = yaml.safe_load(
+        (Path(__file__).parent.parent / "dashboards" / "kroger.yaml").read_text()
+    )
+    card = next(c for c in dashboard["views"][0]["cards"] if c["type"] == "markdown")
+    from homeassistant.helpers import entity_registry as er
+
+    ad_sensor = er.async_get(hass).async_get_entity_id(
+        "sensor", "kroger_watch", f"{config_entry.entry_id}_weekly_ad_deals"
+    )
+    rendered = Template(card["content"], hass).async_render()
+    assert "No buy-get deals on your list" in rendered
+    hass.states.async_set(ad_sensor, "1", {"ad_deals": [deal]})
+    rendered = Template(card["content"], hass).async_render()
+    assert "**Buy 3 Get 2 FREE**: Coca-Cola Soft Drinks, 12 pk ($8.99 with Card), ends" in rendered

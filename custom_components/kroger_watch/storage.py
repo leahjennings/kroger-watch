@@ -30,6 +30,8 @@ class KrogerStorage:
         # Last alert state per product: on_sale, promo, available
         self.last_state: dict[str, dict[str, Any]] = {}
         self.frequent_built: str | None = None
+        # Weekly ad deals already announced: item id -> valid_to (ISO)
+        self.seen_ad_deals: dict[str, str] = {}
 
     async def async_load(self) -> None:
         """Load from disk."""
@@ -40,6 +42,7 @@ class KrogerStorage:
         self.excluded = data.get("excluded", [])
         self.last_state = data.get("last_state", {})
         self.frequent_built = data.get("frequent_built")
+        self.seen_ad_deals = data.get("seen_ad_deals", {})
 
     def _data(self) -> dict[str, Any]:
         return {
@@ -49,6 +52,7 @@ class KrogerStorage:
             "excluded": self.excluded,
             "last_state": self.last_state,
             "frequent_built": self.frequent_built,
+            "seen_ad_deals": self.seen_ad_deals,
         }
 
     def async_schedule_save(self) -> None:

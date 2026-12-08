@@ -16,6 +16,17 @@ It needs the free **auto-entities** card: HACS > search "auto-entities" > Downlo
 
 The Watchlist to-do list still works, so you can add items by voice ("Add milk to Kroger Watchlist").
 
+## Weekly ad deals (buy X get Y)
+
+Kroger's product API only has one sale price per item, so multi-buy deals like "Buy 3 Get 2 FREE" never show up in the price sensors. Kroger's weekly ad is published through Flipp, so Kroger Watch also searches this week's ad for your ZIP code a few times a day and keeps Kroger items with buy-get wording.
+
+- By default it searches `coca-cola, coke, pepsi, dr pepper, sprite, soda` and only keeps deals that mention `12 pk, 12pk, 12 pack, 12 ct, 12 oz cans`. Change both under **Configure**.
+- `sensor.kroger_<store>_weekly_ad_deals` counts matching deals and lists them in its `ad_deals` attribute. The dashboard shows them at the top.
+- A new deal fires `kroger_watch_ad_deal` (see `automations/ui/4_weekly_ad_deal.yaml` for the phone notification).
+- **Test it:** Developer tools > Actions > **Kroger Watch: Check weekly ad** with a term like `doritos`. It lists every Kroger ad item found and whether each counts as a buy-get deal.
+
+Flipp's data feed is unofficial and undocumented, so it can change without notice. If it stops working, the weekly ad sensor goes unavailable; price watching keeps working.
+
 ## What you get
 
 | Entity | What it is |
@@ -27,9 +38,9 @@ The Watchlist to-do list still works, so you can add items by voice ("Add milk t
 | `sensor.kroger_<store>_items_on_sale` | How many watched items are on sale, with the list in attributes. |
 | `sensor.kroger_<store>_items_watched` | Count, plus anything not available for delivery or not found at your store. |
 
-Events: `kroger_watch_sale` (an item just went on sale, or its sale price dropped further) and `kroger_watch_available` (an item became available for delivery).
+Events: `kroger_watch_sale` (an item just went on sale, or its sale price dropped further), `kroger_watch_available` (an item became available for delivery) and `kroger_watch_ad_deal` (a new buy-get deal in the weekly ad).
 
-Actions: `kroger_watch.add_to_cart`, `kroger_watch.watch`, `kroger_watch.stop_watching`, `kroger_watch.search`, `kroger_watch.log_purchase`, `kroger_watch.rebuild_frequent`.
+Actions: `kroger_watch.add_to_cart`, `kroger_watch.check_weekly_ad`, `kroger_watch.watch`, `kroger_watch.stop_watching`, `kroger_watch.search`, `kroger_watch.log_purchase`, `kroger_watch.rebuild_frequent`.
 
 ## Setup
 
