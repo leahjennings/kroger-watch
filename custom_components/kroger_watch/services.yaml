@@ -85,3 +85,30 @@ check_weekly_ad:
       example: "doritos"
       selector:
         text:
+
+find_delivery_location:
+  fields:
+    deliverable:
+      required: true
+      example: "0007800003542"
+      selector:
+        text:
+    not_deliverable:
+      example: "0004900056132"
+      selector:
+        text:
+    radius:
+      default: 50
+      selector:
+        number:
+          min: 5
+          max: 100
+          unit_of_measurement: mi
+          mode: box
+    limit:
+      default: 50
+      selector:
+        number:
+          min: 1
+          max: 200
+          mode: box

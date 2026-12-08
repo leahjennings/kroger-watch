@@ -17,6 +17,16 @@ It needs the free **auto-entities** card: HACS > search "auto-entities" > Downlo
 
 The Watchlist to-do list still works, so you can add items by voice ("Add milk to Kroger Watchlist").
 
+## Delivery availability
+
+Kroger's API reports a delivery flag per location. If your Kroger Delivery comes from somewhere other than your store, your store's flag can be wrong. To find the right place:
+
+1. Pick one item the Kroger app says **can** be delivered and one it says **can't**.
+2. Developer tools > Actions > **Kroger Watch: Find delivery location**. Enter both product IDs (or their sensors) and run it.
+3. `candidates` lists locations where the first item is deliverable and the second isn't. Copy a candidate's `location_id` into **Configure > Check delivery at location**.
+
+Delivery then comes from that location; price, sales and store stock still come from your store. Each product sensor's `delivery_checked_at` shows which location was used.
+
 ## Allergen warnings
 
 Under **Configure**, list allergens to warn about (comma-separated, for example `dairy, gluten`). Tiles, the watchlist, the status line and sale/delivery notifications then show **⚠ Contains ...** when Kroger's allergen data marks a watched item as *Contains* one of them. "May contain", "Does not contain" and "Free from" are ignored. `gluten` also covers wheat, barley and rye; `dairy` covers milk, lactose, casein and whey.
@@ -97,7 +107,7 @@ Open the **Kroger Watchlist** to-do list in the HA app and add items. Each item 
 
 - **Kroger doesn't share purchase history** through its API, even when you're signed in. The frequently bought list learns from items you add to your cart through Home Assistant (the notification button or `kroger_watch.add_to_cart`). You can also count a store trip with `kroger_watch.log_purchase`.
 - **Sale prices** are Kroger's promo price at your store. Digital coupons and the weekly ad aren't in the API.
-- **"Available for delivery"** is Kroger's per-item delivery flag for your store. It doesn't check delivery time slots. **"Not available at this store"** means Kroger offers the item no way at all right now (no delivery, pickup or in-store).
+- **"Available for delivery"** is Kroger's per-item delivery flag for your store, or for the delivery location you set (see Delivery availability). It doesn't check delivery time slots. **"Not available at this store"** means Kroger offers the item no way at all right now (no delivery, pickup or in-store).
 - **"Out of stock in store"** is Kroger's stock level for the store shelf, which is what pickup and in-store shopping use. Kroger Delivery can come from elsewhere, so an item can be out of stock in store and still show Delivery OK.
 - **First run:** you'll get one notification for each watched item that's already on sale. After that, you're only notified about changes.
 - **Sign-in expiry:** if Kroger's login expires, Home Assistant shows a "re-authenticate" prompt under Settings. Sign in again with the same account.

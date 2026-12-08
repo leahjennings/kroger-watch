@@ -63,13 +63,15 @@
           "weekly_ad_zip": "Weekly ad ZIP code",
           "weekly_ad_terms": "Weekly ad search terms",
           "weekly_ad_filter": "Only deals mentioning",
-          "allergen_warnings": "Warn about allergens"
+          "allergen_warnings": "Warn about allergens",
+          "delivery_location_id": "Check delivery at location"
         },
         "data_description": {
           "frequent_count": "Set to 0 to turn the auto list off.",
           "weekly_ad_terms": "Comma-separated. Each term is searched in Kroger's weekly ad.",
           "weekly_ad_filter": "Comma-separated. A deal must mention at least one of these (for example 12 pk). Leave blank for every buy-get deal found by the search terms.",
-          "allergen_warnings": "Comma-separated, for example: dairy, gluten. Uses Kroger's allergen data and only items marked Contains. Kroger's data can be missing or out of date, so always check the label."
+          "allergen_warnings": "Comma-separated, for example: dairy, gluten. Uses Kroger's allergen data and only items marked Contains. Kroger's data can be missing or out of date, so always check the label.",
+          "delivery_location_id": "Optional Kroger location ID where your Kroger Delivery comes from (use the Find delivery location action). Blank uses your store."
         }
       }
     }
@@ -176,6 +178,28 @@
         "term": {
           "name": "Search term",
           "description": "For example: doritos. Comma-separate several."
+        }
+      }
+    },
+    "find_delivery_location": {
+      "name": "Find delivery location",
+      "description": "Checks two products' delivery flags at every Kroger location nearby, to find where your Kroger Delivery comes from.",
+      "fields": {
+        "deliverable": {
+          "name": "Deliverable item",
+          "description": "Product ID or product sensor the Kroger app says CAN be delivered."
+        },
+        "not_deliverable": {
+          "name": "Not deliverable item",
+          "description": "Product ID or product sensor the Kroger app says can NOT be delivered."
+        },
+        "radius": {
+          "name": "Radius",
+          "description": "Miles from your weekly ad ZIP code."
+        },
+        "limit": {
+          "name": "Max locations",
+          "description": "Up to 200."
         }
       }
     }

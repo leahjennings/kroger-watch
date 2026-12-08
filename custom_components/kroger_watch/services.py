@@ -24,6 +24,7 @@ from .const import (
     OPT_MODALITY,
     SERVICE_ADD_TO_CART,
     SERVICE_CHECK_WEEKLY_AD,
+    SERVICE_FIND_DELIVERY_LOCATION,
     SERVICE_LOG_PURCHASE,
     SERVICE_REBUILD_FREQUENT,
     SERVICE_SEARCH,
@@ -70,6 +71,30 @@ STOP_SCHEMA = vol.All(
 WATCH_SCHEMA = vol.Schema({vol.Required(ATTR_TERM): cv.string})
 
 CHECK_AD_SCHEMA = vol.Schema({vol.Optional(ATTR_TERM): cv.string})
+
+ATTR_DELIVERABLE = "deliverable"
+ATTR_NOT_DELIVERABLE = "not_deliverable"
+ATTR_RADIUS = "radius"
+FIND_DELIVERY_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_DELIVERABLE): cv.string,
+        vol.Optional(ATTR_NOT_DELIVERABLE): cv.string,
+        vol.Optional(ATTR_RADIUS, default=50): vol.All(
+            vol.Coerce(int), vol.Range(min=5, max=100)
+        ),
+        vol.Optional(ATTR_LIMIT, default=50): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=200)
+        ),
+    }
+)
+
+
+def _pid(hass: HomeAssistant, value: str) -> str:
+    """A product ID from a product ID or a Kroger Watch product sensor."""
+    value = value.strip()
+    if "." in value:
+        return _product_id_from_entity(hass, value)
+    return value
 
 LOG_SCHEMA = vol.All(
     vol.Schema(
@@ -210,6 +235,64 @@ def async_setup_services(hass: HomeAssistant) -> None:
             ],
         }
 
+    async def find_delivery_location(call: ServiceCall) -> ServiceResponse:
+        """Check two products' delivery flags at every nearby Kroger location.
+
+        Give one item the Kroger app says IS deliverable and (ideally) one it
+        says is NOT. Locations where the first is deliverable and the second
+        isn't are candidates for where your Kroger Delivery comes from.
+        """
+        entry = _entry(hass)
+        runtime = entry.runtime_data
+        yes = _pid(hass, call.data[ATTR_DELIVERABLE])
+        no = _pid(hass, call.data[ATTR_NOT_DELIVERABLE]) if call.data.get(ATTR_NOT_DELIVERABLE) else None
+        ids = [yes] + ([no] if no else [])
+        zip_code = runtime.weekly_ad.zip_code
+        try:
+            locations = await runtime.api.async_find_locations(
+                zip_code, limit=call.data[ATTR_LIMIT], radius=call.data[ATTR_RADIUS]
+            )
+        except KrogerApiError as err:
+            raise HomeAssistantError(str(err)) from err
+
+        def flags(product):
+            if product is None:
+                return "not carried"
+            return {
+                "delivery": product.delivery,
+                "pickup": product.curbside,
+                "in_store": product.in_store,
+            }
+
+        results = []
+        candidates = []
+        for loc in locations:
+            try:
+                found = await runtime.api.async_get_products(ids, loc.location_id)
+            except KrogerApiError as err:
+                results.append({"location_id": loc.location_id, "error": str(err)})
+                continue
+            a, b = found.get(yes), found.get(no) if no else None
+            row = {
+                "location_id": loc.location_id,
+                "name": loc.name,
+                "chain": loc.chain,
+                "address": f"{loc.address}, {loc.city}",
+                "deliverable_item": flags(a),
+            }
+            if no:
+                row["not_deliverable_item"] = flags(b)
+            results.append(row)
+            if a is not None and a.delivery and (not no or b is None or not b.delivery):
+                candidates.append(row)
+        return {
+            "store": runtime.coordinator.location_id,
+            "zip_code": zip_code,
+            "locations_checked": len(locations),
+            "candidates": candidates,
+            "all_locations": results,
+        }
+
     async def rebuild_frequent(call: ServiceCall) -> ServiceResponse:
         entry = _entry(hass)
         frequent = entry.runtime_data.coordinator.rebuild_frequent()
@@ -230,6 +313,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_STOP_WATCHING, stop_watching, schema=STOP_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_WATCH, watch, schema=WATCH_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FIND_DELIVERY_LOCATION,
+        find_delivery_location,
+        schema=FIND_DELIVERY_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_CHECK_WEEKLY_AD,

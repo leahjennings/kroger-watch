@@ -6,7 +6,7 @@ import json
 import logging
 import re
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import aiohttp
@@ -210,6 +210,7 @@ class Location:
     city: str
     state: str
     zip_code: str
+    chain: str = ""
 
     @property
     def label(self) -> str:
@@ -227,7 +228,13 @@ class Location:
             city=str(address.get("city") or ""),
             state=str(address.get("state") or ""),
             zip_code=str(address.get("zipCode") or ""),
+            chain=str(raw.get("chain") or ""),
         )
+
+
+def with_delivery_from(product: Product, other: Product | None) -> Product:
+    """Use another location's delivery flag (where Kroger Delivery comes from)."""
+    return replace(product, delivery=bool(other and other.delivery))
 
 
 def pick_best_match(products: list[Product]) -> Product | None:
@@ -286,14 +293,16 @@ class KrogerApi:
         data = await self._request("GET", "/identity/profile")
         return str(data["data"]["id"])
 
-    async def async_find_locations(self, zip_code: str, limit: int = 15) -> list[Location]:
-        """Stores near a ZIP code, nearest first."""
+    async def async_find_locations(
+        self, zip_code: str, limit: int = 15, radius: int = 15
+    ) -> list[Location]:
+        """Kroger locations near a ZIP code, nearest first."""
         data = await self._request(
             "GET",
             "/locations",
             params={
                 "filter.zipCode.near": zip_code,
-                "filter.radiusInMiles": 15,
+                "filter.radiusInMiles": radius,
                 "filter.limit": limit,
             },
         )

@@ -37,6 +37,7 @@ DEFAULT_AD_TERMS = "coca-cola, coke, pepsi, dr pepper, sprite, soda"
 DEFAULT_AD_FILTER = "12 pk, 12pk, 12 pack, 12 ct, 12 oz cans"
 
 OPT_ALLERGENS = "allergen_warnings"
+OPT_DELIVERY_LOCATION = "delivery_location_id"
 
 MODALITIES = ["DELIVERY", "PICKUP"]
 
@@ -56,3 +57,4 @@ SERVICE_REBUILD_FREQUENT = "rebuild_frequent"
 SERVICE_STOP_WATCHING = "stop_watching"
 SERVICE_WATCH = "watch"
 SERVICE_CHECK_WEEKLY_AD = "check_weekly_ad"
+SERVICE_FIND_DELIVERY_LOCATION = "find_delivery_location"

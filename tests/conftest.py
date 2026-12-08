@@ -98,6 +98,12 @@ def flipp_items() -> dict[str, list[dict]]:
 
 
 @pytest.fixture
+def delivery_by_location() -> dict[str, set[str]]:
+    """Per-location override of which products have delivery=true."""
+    return {}
+
+
+@pytest.fixture
 def dth_ids() -> set[str] | None:
     """Products Kroger returns for filter.fulfillment=dth (None: follow the flag)."""
     return None
@@ -125,6 +131,11 @@ def kroger_api(
                     p for p in products.values() if all(w in p["description"].lower() for w in term.split())
                 ]
             }
+        override = request.getfixturevalue("delivery_by_location").get(query.get("filter.locationId", ""))
+        if override is not None:
+            body = copy.deepcopy(body)
+            for p in body["data"]:
+                p["items"][0]["fulfillment"]["delivery"] = p["productId"] in override
         if query.get("filter.fulfillment") == "dth":
             override = request.getfixturevalue("dth_ids")
             allowed = (

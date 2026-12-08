@@ -16,7 +16,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .allergens import allergen_warning, parse_watch_list
-from .api import KrogerApi, KrogerApiError, KrogerAuthError, Product, pick_best_match
+from .api import (
+    KrogerApi,
+    KrogerApiError,
+    KrogerAuthError,
+    Product,
+    pick_best_match,
+    with_delivery_from,
+)
 from .const import (
     CONF_LOCATION_ID,
     CONF_LOCATION_NAME,
@@ -28,6 +35,7 @@ from .const import (
     EVENT_AVAILABLE,
     EVENT_SALE,
     OPT_ALLERGENS,
+    OPT_DELIVERY_LOCATION,
     OPT_FREQUENT_COUNT,
     OPT_FREQUENT_DAYS,
     OPT_FREQUENT_MIN,
@@ -126,6 +134,12 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
         return self.config_entry.data[CONF_LOCATION_ID]
 
     @property
+    def delivery_location_id(self) -> str | None:
+        """Where Kroger Delivery availability is checked, if not the store."""
+        value = (self.config_entry.options.get(OPT_DELIVERY_LOCATION) or "").strip()
+        return value if value and value != self.location_id else None
+
+    @property
     def allergen_watch(self) -> list[str]:
         """Allergens to warn about (from options)."""
         return parse_watch_list(self.config_entry.options.get(OPT_ALLERGENS))
@@ -214,6 +228,12 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
                 if sources
                 else {}
             )
+            if products and (delivery_loc := self.delivery_location_id):
+                at_delivery = await self.api.async_get_products(products, delivery_loc)
+                products = {
+                    pid: with_delivery_from(p, at_delivery.get(pid))
+                    for pid, p in products.items()
+                }
         except KrogerAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except KrogerApiError as err:

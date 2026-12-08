@@ -160,6 +160,8 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
             "stock_level": product.stock_level,
             "in_stock_at_store": product.in_stock,
             "delivery": product.delivery,
+            "delivery_checked_at": self.coordinator.delivery_location_id
+            or self.coordinator.location_id,
             "available_for_delivery": product.available_for_delivery,
             "curbside": product.curbside,
             "in_store": product.in_store,
