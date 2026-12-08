@@ -28,9 +28,12 @@ async def test_full_flow(
     current_request_with_host,
     setup_credentials,
 ) -> None:
+    # Even with my.home-assistant.io available, Kroger redirects straight back to HA.
+    hass.config.components.add("my")
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
+    assert "redirect_uri=https://example.com/auth/external/callback" in result["url"]
     state = config_entry_oauth2_flow._encode_jwt(
         hass, {"flow_id": result["flow_id"], "redirect_uri": REDIRECT}
     )

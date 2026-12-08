@@ -1,6 +1,6 @@
 {
   "application_credentials": {
-    "description": "Create an app at {developer_url} with the Product, Cart and Identity APIs enabled. Set its redirect URI to {redirect_url}, then paste the app's client ID and client secret here."
+    "description": "Create an app at {developer_url} with the Product, Cart and Identity APIs enabled. Set its redirect URI to {redirect_url} (your Home Assistant address plus /auth/external/callback, matching the address you're using right now), then paste the app's client ID and client secret here."
   },
   "config": {
     "step": {

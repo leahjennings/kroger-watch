@@ -25,7 +25,7 @@ Actions: `kroger_watch.add_to_cart`, `kroger_watch.search`, `kroger_watch.log_pu
 1. Sign in at https://developer.kroger.com with a Kroger account and create an application.
 2. Use the **Production** environment.
 3. Enable the **Products**, **Locations**, **Cart** and **Identity** APIs.
-4. Set the redirect URI to `https://my.home-assistant.io/redirect/oauth`
+4. Set the redirect URI to your Home Assistant address plus `/auth/external/callback`, for example `https://abc123.ui.nabu.casa/auth/external/callback`. Use the same https address you'll open Home Assistant from during setup. Kroger only accepts a sign-in that comes back to an address on this list, so add each address you might set up from.
 5. Copy the **client ID** and **client secret**.
 
 ### 2. Install the integration
@@ -41,7 +41,7 @@ If you'd rather install from the store, push this folder to a GitHub repo and ad
 3. Sign in to Kroger and approve access.
 4. Enter your ZIP code and pick your store. Kroger Jeffersonville Commons (`02400776`) is preselected for 47130.
 
-If the sign-in page asks for your Home Assistant URL, that comes from my.home-assistant.io. Enter the address you use to reach Home Assistant.
+Kroger sends you straight back to the Home Assistant address you started from (not through my.home-assistant.io, which opens the HA app on phones and loses the setup window). If setup fails with a redirect error, the address in your browser doesn't match the redirect URI saved in your Kroger app.
 
 ### 4. Turn on notifications
 
