@@ -90,8 +90,17 @@ def flipp_items() -> dict[str, list[dict]]:
 
 
 @pytest.fixture
+def dth_ids() -> set[str] | None:
+    """Products Kroger returns for filter.fulfillment=dth (None: follow the flag)."""
+    return None
+
+
+@pytest.fixture
 def kroger_api(
-    aioclient_mock: AiohttpClientMocker, products: dict[str, dict], flipp_items: dict[str, list[dict]]
+    aioclient_mock: AiohttpClientMocker,
+    products: dict[str, dict],
+    flipp_items: dict[str, list[dict]],
+    request: pytest.FixtureRequest,
 ) -> AiohttpClientMocker:
     """Mock the Kroger REST API."""
 
@@ -108,6 +117,14 @@ def kroger_api(
                     p for p in products.values() if all(w in p["description"].lower() for w in term.split())
                 ]
             }
+        if query.get("filter.fulfillment") == "dth":
+            override = request.getfixturevalue("dth_ids")
+            allowed = (
+                override
+                if override is not None
+                else {pid for pid, p in products.items() if p["items"][0]["fulfillment"]["delivery"]}
+            )
+            body = {"data": [p for p in body["data"] if p["productId"] in allowed]}
         return AiohttpClientMockResponse(method, url, json=body)
 
     aioclient_mock.get(f"{API_BASE}/products", side_effect=products_side_effect)

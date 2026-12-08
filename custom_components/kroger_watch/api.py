@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import aiohttp
@@ -53,6 +53,10 @@ class Product:
     in_store: bool
     image_url: str | None
     page_path: str | None
+    # The per-item "delivery" flag as Kroger reported it. `delivery` above is
+    # replaced by the filter.fulfillment=dth answer when that check succeeds.
+    delivery_flag: bool = False
+    delivery_source: str = "flag"
 
     @property
     def on_sale(self) -> bool:
@@ -134,6 +138,7 @@ class Product:
             promo_price=_float(price.get("promo")),
             stock_level=inventory.get("stockLevel"),
             delivery=bool(fulfillment.get("delivery")),
+            delivery_flag=bool(fulfillment.get("delivery")),
             curbside=bool(fulfillment.get("curbside")),
             in_store=bool(fulfillment.get("instore")),
             image_url=image_url,
@@ -151,6 +156,7 @@ class Product:
             "on_sale": self.on_sale,
             "stock_level": self.stock_level,
             "delivery": self.delivery,
+            "delivery_flag": self.delivery_flag,
             "curbside": self.curbside,
             "url": self.url,
         }
@@ -184,6 +190,12 @@ class Location:
             state=str(address.get("state") or ""),
             zip_code=str(address.get("zipCode") or ""),
         )
+
+
+def _with_dth(product: Product, deliverable: set[str]) -> Product:
+    return replace(
+        product, delivery=product.product_id in deliverable, delivery_source="dth"
+    )
 
 
 def pick_best_match(products: list[Product]) -> Product | None:
@@ -270,7 +282,25 @@ class KrogerApi:
                 "filter.limit": limit,
             },
         )
-        return [Product.from_api(raw) for raw in (data or {}).get("data", [])]
+        products = [Product.from_api(raw) for raw in (data or {}).get("data", [])]
+        try:
+            dth = await self._request(
+                "GET",
+                "/products",
+                params={
+                    "filter.term": term,
+                    "filter.locationId": location_id,
+                    "filter.fulfillment": "dth",
+                    "filter.limit": 50,
+                },
+            )
+        except KrogerAuthError:
+            raise
+        except KrogerApiError as err:
+            _LOGGER.debug("Delivery-to-home search failed: %s", err)
+            return products
+        deliverable = {str(raw.get("productId")) for raw in (dth or {}).get("data", [])}
+        return [_with_dth(p, deliverable) for p in products]
 
     async def async_get_products(
         self, product_ids: Iterable[str], location_id: str
@@ -311,7 +341,47 @@ class KrogerApi:
                 if data and data.get("data"):
                     product = Product.from_api(data["data"])
                     result[pid] = product
+        deliverable = await self._async_deliverable_ids(list(result), location_id)
+        if not deliverable and any(p.delivery_flag for p in result.values()):
+            # An empty answer while the flags say otherwise looks like the
+            # filter isn't applied to product lookups; trust the flags.
+            deliverable = None
+        if deliverable is not None:
+            result = {pid: _with_dth(p, deliverable) for pid, p in result.items()}
         return result
+
+    async def _async_deliverable_ids(
+        self, product_ids: list[str], location_id: str
+    ) -> set[str] | None:
+        """Which products Kroger returns when asked for delivery to home only.
+
+        Uses filter.fulfillment=dth, which can disagree with the per-item
+        delivery flag (the Kroger app's Kroger Delivery). None if the check
+        failed, so callers fall back to the flag.
+        """
+        deliverable: set[str] = set()
+        for start in range(0, len(product_ids), BATCH_SIZE):
+            chunk = product_ids[start : start + BATCH_SIZE]
+            try:
+                data = await self._request(
+                    "GET",
+                    "/products",
+                    params={
+                        "filter.productId": ",".join(chunk),
+                        "filter.locationId": location_id,
+                        "filter.fulfillment": "dth",
+                        "filter.limit": len(chunk),
+                    },
+                )
+            except KrogerAuthError:
+                raise
+            except KrogerApiError as err:
+                _LOGGER.debug("Delivery-to-home check failed: %s", err)
+                return None
+            deliverable.update(
+                str(raw.get("productId")) for raw in (data or {}).get("data", [])
+            )
+        return deliverable
 
     async def async_add_to_cart(
         self, items: list[tuple[str, int]], modality: str | None = None
