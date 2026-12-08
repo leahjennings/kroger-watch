@@ -30,7 +30,7 @@ async def test_notifications_and_button(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    calls = async_mock_service(hass, "notify", "mobile_app_tardis")
+    calls = async_mock_service(hass, "notify", "mobile_app_YOUR_PHONE")
     config = yaml.safe_load(AUTOMATIONS.read_text())
     assert await async_setup_component(hass, "automation", {"automation": config})
     await hass.async_block_till_done()

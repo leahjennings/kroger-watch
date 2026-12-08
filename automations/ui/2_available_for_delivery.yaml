@@ -1,3 +1,4 @@
+# Replace notify.mobile_app_YOUR_PHONE with your phone's notify action.
 alias: "Kroger: item available for delivery"
 description: "Notify when a watched Kroger item is back in stock for delivery."
 mode: queued
@@ -6,7 +7,7 @@ triggers:
   - trigger: event
     event_type: kroger_watch_available
 actions:
-  - action: notify.mobile_app_tardis
+  - action: notify.mobile_app_YOUR_PHONE
     data:
       title: "Available for delivery"
       message: >-

@@ -1,6 +1,6 @@
 # Kroger Watch notifications for the Home Assistant app.
 #
-# 1. Replace every notify.mobile_app_tardis below with your phone's notify
+# 1. Replace every notify.mobile_app_YOUR_PHONE below with your phone's notify
 #    action (Developer tools > Actions, search "mobile_app").
 # 2. Paste into automations.yaml, or create three automations and paste each
 #    one in YAML mode (Settings > Automations > three-dot menu > Edit in YAML).
@@ -14,7 +14,7 @@
     - trigger: event
       event_type: kroger_watch_sale
   actions:
-    - action: notify.mobile_app_tardis
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: "On sale at Kroger"
         message: >-
@@ -40,7 +40,7 @@
     - trigger: event
       event_type: kroger_watch_available
   actions:
-    - action: notify.mobile_app_tardis
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: "Available for delivery"
         message: >-
@@ -71,7 +71,7 @@
       data:
         product_id: "{{ trigger.event.data.action[11:] }}"
       response_variable: added
-    - action: notify.mobile_app_tardis
+    - action: notify.mobile_app_YOUR_PHONE
       data:
         title: "Added to your Kroger cart"
         message: "{{ added.name }}"

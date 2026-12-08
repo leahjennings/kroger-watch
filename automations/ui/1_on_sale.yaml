@@ -1,3 +1,4 @@
+# Replace notify.mobile_app_YOUR_PHONE with your phone's notify action.
 alias: "Kroger: item on sale"
 description: "Notify when a watched Kroger item goes on sale, with an Add to cart button."
 mode: queued
@@ -6,7 +7,7 @@ triggers:
   - trigger: event
     event_type: kroger_watch_sale
 actions:
-  - action: notify.mobile_app_tardis
+  - action: notify.mobile_app_YOUR_PHONE
     data:
       title: "On sale at Kroger"
       message: >-

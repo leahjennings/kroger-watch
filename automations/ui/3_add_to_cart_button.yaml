@@ -1,3 +1,4 @@
+# Replace notify.mobile_app_YOUR_PHONE with your phone's notify action.
 alias: "Kroger: Add to cart button"
 description: "Handles the Add to cart button on Kroger Watch notifications."
 mode: queued
@@ -12,7 +13,7 @@ actions:
     data:
       product_id: "{{ trigger.event.data.action[11:] }}"
     response_variable: added
-  - action: notify.mobile_app_tardis
+  - action: notify.mobile_app_YOUR_PHONE
     data:
       title: "Added to your Kroger cart"
       message: "{{ added.name }}"
