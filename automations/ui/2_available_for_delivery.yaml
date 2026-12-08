@@ -1,0 +1,23 @@
+alias: "Kroger: item available for delivery"
+description: "Notify when a watched Kroger item is back in stock for delivery."
+mode: queued
+max: 25
+triggers:
+  - trigger: event
+    event_type: kroger_watch_available
+actions:
+  - action: notify.mobile_app_tardis
+    data:
+      title: "Available for delivery"
+      message: >-
+        {{ trigger.event.data.name }} is available for delivery from Kroger
+        {{ trigger.event.data.store }} at ${{ '%.2f' | format(trigger.event.data.price) }}.
+      data:
+        group: kroger
+        tag: "kroger-{{ trigger.event.data.product_id }}"
+        url: "{{ trigger.event.data.url }}"
+        clickAction: "{{ trigger.event.data.url }}"
+        image: "{{ trigger.event.data.image_url }}"
+        actions:
+          - action: "KROGER_ADD_{{ trigger.event.data.product_id }}"
+            title: "Add to cart"

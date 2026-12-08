@@ -1,0 +1,24 @@
+alias: "Kroger: item on sale"
+description: "Notify when a watched Kroger item goes on sale, with an Add to cart button."
+mode: queued
+max: 25
+triggers:
+  - trigger: event
+    event_type: kroger_watch_sale
+actions:
+  - action: notify.mobile_app_tardis
+    data:
+      title: "On sale at Kroger"
+      message: >-
+        {{ trigger.event.data.name }}: ${{ '%.2f' | format(trigger.event.data.sale_price) }}
+        (reg ${{ '%.2f' | format(trigger.event.data.regular_price) }},
+        save ${{ '%.2f' | format(trigger.event.data.savings) }}).{{ '' if trigger.event.data.delivery else ' Not available for delivery right now.' }}
+      data:
+        group: kroger
+        tag: "kroger-{{ trigger.event.data.product_id }}"
+        url: "{{ trigger.event.data.url }}"
+        clickAction: "{{ trigger.event.data.url }}"
+        image: "{{ trigger.event.data.image_url }}"
+        actions:
+          - action: "KROGER_ADD_{{ trigger.event.data.product_id }}"
+            title: "Add to cart"

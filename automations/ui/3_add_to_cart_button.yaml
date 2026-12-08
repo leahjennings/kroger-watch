@@ -1,0 +1,21 @@
+alias: "Kroger: Add to cart button"
+description: "Handles the Add to cart button on Kroger Watch notifications."
+mode: queued
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.action is string and trigger.event.data.action.startswith('KROGER_ADD_') }}"
+actions:
+  - action: kroger_watch.add_to_cart
+    data:
+      product_id: "{{ trigger.event.data.action[11:] }}"
+    response_variable: added
+  - action: notify.mobile_app_tardis
+    data:
+      title: "Added to your Kroger cart"
+      message: "{{ added.name }}"
+      data:
+        group: kroger
+        tag: "kroger-{{ added.product_id }}"

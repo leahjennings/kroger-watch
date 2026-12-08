@@ -15,6 +15,13 @@ from custom_components.kroger_watch.const import EVENT_AVAILABLE, EVENT_SALE
 from .conftest import MILK
 
 AUTOMATIONS = Path(__file__).parent.parent / "automations" / "kroger_watch_notifications.yaml"
+UI_DIR = Path(__file__).parent.parent / "automations" / "ui"
+
+
+def test_ui_files_match_combined_file() -> None:
+    combined = yaml.safe_load(AUTOMATIONS.read_text())
+    ui = [yaml.safe_load(p.read_text()) for p in sorted(UI_DIR.glob("*.yaml"))]
+    assert [{k: v for k, v in a.items() if k != "id"} for a in combined] == ui
 
 
 async def test_notifications_and_button(
@@ -23,7 +30,7 @@ async def test_notifications_and_button(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    calls = async_mock_service(hass, "notify", "mobile_app_YOUR_PHONE")
+    calls = async_mock_service(hass, "notify", "mobile_app_tardis")
     config = yaml.safe_load(AUTOMATIONS.read_text())
     assert await async_setup_component(hass, "automation", {"automation": config})
     await hass.async_block_till_done()
