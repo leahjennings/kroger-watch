@@ -1,12 +1,17 @@
 {
   "domain": "kroger_watch",
   "name": "Kroger Watch",
-  "codeowners": [],
+  "codeowners": [
+    "@leahjennings"
+  ],
   "config_flow": true,
-  "dependencies": ["application_credentials"],
-  "documentation": "https://developer.kroger.com",
+  "dependencies": [
+    "application_credentials"
+  ],
+  "documentation": "https://github.com/leahjennings/kroger-watch",
   "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/leahjennings/kroger-watch/issues",
   "requirements": [],
   "version": "0.1.0"
 }
