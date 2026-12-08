@@ -61,3 +61,4 @@ async def test_find_and_use_delivery_location(
     # Price and stock still come from your store.
     assert attrs(MILK)["regular_price"] == 3.49
     assert attrs(EGGS)["delivery_status"] == "No delivery · out of stock in store"
+

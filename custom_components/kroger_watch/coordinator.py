@@ -229,7 +229,9 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
                 else {}
             )
             if products and (delivery_loc := self.delivery_location_id):
-                at_delivery = await self.api.async_get_products(products, delivery_loc)
+                at_delivery = await self.api.async_get_products_one_by_one(
+                    products, delivery_loc
+                )
                 products = {
                     pid: with_delivery_from(p, at_delivery.get(pid))
                     for pid, p in products.items()

@@ -112,3 +112,15 @@ find_delivery_location:
           min: 1
           max: 200
           mode: box
+
+inspect_product:
+  fields:
+    product_id:
+      required: true
+      example: "0004900056132"
+      selector:
+        text:
+    location_id:
+      example: "540FC214"
+      selector:
+        text:

@@ -202,6 +202,20 @@
           "description": "Up to 200."
         }
       }
+    },
+    "inspect_product": {
+      "name": "Inspect product",
+      "description": "Shows exactly what Kroger returns for one product at a location: asked alone, in a batch with your other watched items, and by ID.",
+      "fields": {
+        "product_id": {
+          "name": "Product",
+          "description": "Product ID or product sensor."
+        },
+        "location_id": {
+          "name": "Location",
+          "description": "Defaults to your delivery location, or your store."
+        }
+      }
     }
   }
 }

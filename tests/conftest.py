@@ -104,6 +104,12 @@ def delivery_by_location() -> dict[str, set[str]]:
 
 
 @pytest.fixture
+def batch_quirk() -> dict[str, int]:
+    """Location -> batch size at/above which Kroger reports delivery=true for everything."""
+    return {}
+
+
+@pytest.fixture
 def dth_ids() -> set[str] | None:
     """Products Kroger returns for filter.fulfillment=dth (None: follow the flag)."""
     return None
@@ -131,7 +137,14 @@ def kroger_api(
                     p for p in products.values() if all(w in p["description"].lower() for w in term.split())
                 ]
             }
-        override = request.getfixturevalue("delivery_by_location").get(query.get("filter.locationId", ""))
+        loc = query.get("filter.locationId", "")
+        quirk = request.getfixturevalue("batch_quirk").get(loc)
+        if quirk and "filter.productId" in query and len(query["filter.productId"].split(",")) >= quirk:
+            body = copy.deepcopy(body)
+            for p in body["data"]:
+                p["items"][0]["fulfillment"]["delivery"] = True
+            return AiohttpClientMockResponse(method, url, json=body)
+        override = request.getfixturevalue("delivery_by_location").get(loc)
         if override is not None:
             body = copy.deepcopy(body)
             for p in body["data"]:
@@ -147,6 +160,15 @@ def kroger_api(
         return AiohttpClientMockResponse(method, url, json=body)
 
     aioclient_mock.get(f"{API_BASE}/products", side_effect=products_side_effect)
+
+    async def single_side_effect(method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
+        pid = url.path.rsplit("/", 1)[-1]
+        raw = products.get(pid)
+        return AiohttpClientMockResponse(method, url, json={"data": raw} if raw else {"data": None})
+
+    import re as _re
+
+    aioclient_mock.get(_re.compile(r"/v1/products/\d{13}"), side_effect=single_side_effect)
     aioclient_mock.get(f"{API_BASE}/identity/profile", json={"data": {"id": "profile-123"}})
     aioclient_mock.get(
         f"{API_BASE}/locations",

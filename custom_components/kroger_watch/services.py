@@ -25,6 +25,7 @@ from .const import (
     SERVICE_ADD_TO_CART,
     SERVICE_CHECK_WEEKLY_AD,
     SERVICE_FIND_DELIVERY_LOCATION,
+    SERVICE_INSPECT_PRODUCT,
     SERVICE_LOG_PURCHASE,
     SERVICE_REBUILD_FREQUENT,
     SERVICE_SEARCH,
@@ -85,6 +86,15 @@ FIND_DELIVERY_SCHEMA = vol.Schema(
         vol.Optional(ATTR_LIMIT, default=50): vol.All(
             vol.Coerce(int), vol.Range(min=1, max=200)
         ),
+    }
+)
+
+
+ATTR_LOCATION_ID = "location_id"
+INSPECT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_PRODUCT_ID): cv.string,
+        vol.Optional(ATTR_LOCATION_ID): cv.string,
     }
 )
 
@@ -293,6 +303,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
             "all_locations": results,
         }
 
+    async def inspect_product(call: ServiceCall) -> ServiceResponse:
+        """What Kroger returns for one product, alone vs. in a batch vs. by ID."""
+        entry = _entry(hass)
+        coordinator = entry.runtime_data.coordinator
+        pid = _pid(hass, call.data[ATTR_PRODUCT_ID])
+        location = (
+            call.data.get(ATTR_LOCATION_ID)
+            or coordinator.delivery_location_id
+            or coordinator.location_id
+        ).strip()
+        others = [p for p in coordinator.sources if p != pid]
+        try:
+            return await entry.runtime_data.api.async_inspect(pid, location, others)
+        except KrogerApiError as err:
+            raise HomeAssistantError(str(err)) from err
+
     async def rebuild_frequent(call: ServiceCall) -> ServiceResponse:
         entry = _entry(hass)
         frequent = entry.runtime_data.coordinator.rebuild_frequent()
@@ -313,6 +339,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_STOP_WATCHING, stop_watching, schema=STOP_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_WATCH, watch, schema=WATCH_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_INSPECT_PRODUCT,
+        inspect_product,
+        schema=INSPECT_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_FIND_DELIVERY_LOCATION,

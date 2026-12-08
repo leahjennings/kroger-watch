@@ -25,7 +25,9 @@ Kroger's API reports a delivery flag per location. If your Kroger Delivery comes
 2. Developer tools > Actions > **Kroger Watch: Find delivery location**. Enter both product IDs (or their sensors) and run it.
 3. `candidates` lists locations where the first item is deliverable and the second isn't. Copy a candidate's `location_id` into **Configure > Check delivery at location**.
 
-Delivery then comes from that location; price, sales and store stock still come from your store. Each product sensor's `delivery_checked_at` shows which location was used.
+Delivery then comes from that location (asked one product at a time, because Kroger has answered differently for the same product inside a batch request); price, sales and store stock still come from your store. Each product sensor's `delivery_checked_at` shows which location was used.
+
+If a tile ever disagrees with the Kroger app, **Kroger Watch: Inspect product** shows exactly what Kroger returns for that item at your delivery location, asked alone, in a batch, and by ID.
 
 ## Allergen warnings
 

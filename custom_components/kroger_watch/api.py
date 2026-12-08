@@ -366,6 +366,94 @@ class KrogerApi:
                     result[pid] = product
         return result
 
+    async def async_get_products_one_by_one(
+        self, product_ids: Iterable[str], location_id: str
+    ) -> dict[str, Product]:
+        """Look up each product in its own request.
+
+        Kroger has answered differently for the same product depending on what
+        else was in a batch request, so delivery checks ask one at a time.
+        """
+        result: dict[str, Product] = {}
+        for pid in dict.fromkeys(product_ids):
+            try:
+                data = await self._request(
+                    "GET",
+                    "/products",
+                    params={
+                        "filter.productId": pid,
+                        "filter.locationId": location_id,
+                        "filter.limit": 1,
+                    },
+                )
+            except KrogerAuthError:
+                raise
+            except KrogerApiError as err:
+                _LOGGER.warning("Could not check %s at %s: %s", pid, location_id, err)
+                continue
+            for raw in (data or {}).get("data", []):
+                product = Product.from_api(raw)
+                if product.product_id == pid:
+                    result[pid] = product
+        return result
+
+    async def async_inspect(
+        self, product_id: str, location_id: str, batch_with: list[str]
+    ) -> dict[str, Any]:
+        """Raw fulfillment/inventory/price for one product, asked three ways."""
+
+        def summarize(raw: dict[str, Any] | None) -> Any:
+            if not raw:
+                return "not returned"
+            items = raw.get("items") or [{}]
+            return {
+                "items_returned": len(items),
+                "item_ids": [i.get("itemId") for i in items],
+                "fulfillment": [i.get("fulfillment") for i in items],
+                "inventory": [i.get("inventory") for i in items],
+                "price": [i.get("price") for i in items],
+            }
+
+        async def get(params: dict[str, Any], path: str = "/products") -> Any:
+            try:
+                return await self._request("GET", path, params=params)
+            except KrogerAuthError:
+                raise
+            except KrogerApiError as err:
+                return {"error": str(err)}
+
+        alone = await get(
+            {"filter.productId": product_id, "filter.locationId": location_id, "filter.limit": 1}
+        )
+        ids = list(dict.fromkeys([product_id, *batch_with]))
+        batch = await get(
+            {
+                "filter.productId": ",".join(ids),
+                "filter.locationId": location_id,
+                "filter.limit": len(ids),
+            }
+        )
+        single = await get({"filter.locationId": location_id}, f"/products/{product_id}")
+
+        def pick(body: Any) -> Any:
+            if isinstance(body, dict) and "error" in body:
+                return body
+            data = (body or {}).get("data")
+            if isinstance(data, dict):
+                return summarize(data)
+            for raw in data or []:
+                if str(raw.get("productId")) == product_id:
+                    return summarize(raw)
+            return "not returned"
+
+        return {
+            "product_id": product_id,
+            "location_id": location_id,
+            "alone": pick(alone),
+            f"in_batch_of_{len(ids)}": pick(batch),
+            "single_product_endpoint": pick(single),
+        }
+
     async def async_add_to_cart(
         self, items: list[tuple[str, int]], modality: str | None = None
     ) -> None:
