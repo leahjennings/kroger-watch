@@ -10,7 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Product
-from .const import DOMAIN
+from .const import DOMAIN, SOURCE_WATCHLIST
 from .coordinator import KrogerCoordinator
 from .entity import KrogerEntity
 
@@ -64,6 +64,8 @@ async def async_setup_entry(
 class KrogerProductSensor(KrogerEntity, SensorEntity):
     """Current price of one product; details in attributes."""
 
+    # Product name alone reads better on dashboard tiles.
+    _attr_has_entity_name = False
     _attr_device_class = SensorDeviceClass.MONETARY
     _attr_native_unit_of_measurement = "USD"
     _attr_suggested_display_precision = 2
@@ -106,8 +108,24 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
         product = self._product
         if product is None:
             return {"product_id": self._product_id}
+        lists = self.coordinator.sources.get(product.product_id, set())
+        if product.on_sale:
+            section = "sale"
+            deal = f"Save ${product.savings:.2f} (reg ${product.regular_price:.2f})"
+        else:
+            section = "watchlist" if SOURCE_WATCHLIST in lists else "frequent"
+            deal = "Regular price"
+        if not product.in_stock:
+            delivery_status = "Out of stock"
+        elif product.delivery:
+            delivery_status = "Delivery OK"
+        else:
+            delivery_status = "No delivery"
         return {
             "product_id": product.product_id,
+            "section": section,
+            "deal": deal,
+            "delivery_status": delivery_status,
             "brand": product.brand,
             "size": product.size,
             "regular_price": product.regular_price,
@@ -119,7 +137,7 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
             "available_for_delivery": product.available_for_delivery,
             "curbside": product.curbside,
             "in_store": product.in_store,
-            "lists": sorted(self.coordinator.sources.get(product.product_id, set())),
+            "lists": sorted(lists),
             "url": product.url,
         }
 

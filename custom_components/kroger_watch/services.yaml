@@ -1,5 +1,10 @@
 add_to_cart:
   fields:
+    entity_id:
+      selector:
+        entity:
+          integration: kroger_watch
+          domain: sensor
     product_id:
       example: "0001111041700"
       selector:
@@ -54,3 +59,22 @@ log_purchase:
           mode: box
 
 rebuild_frequent:
+
+watch:
+  fields:
+    term:
+      required: true
+      example: "fairlife 2% milk 52 oz"
+      selector:
+        text:
+
+stop_watching:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          integration: kroger_watch
+          domain: sensor
+    product_id:
+      selector:
+        text:

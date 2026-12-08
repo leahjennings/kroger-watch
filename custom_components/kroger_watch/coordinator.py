@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -204,6 +205,41 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
             "lists": sorted(self.sources.get(product.product_id, set())),
             "store": self.location_name,
         }
+
+    # ----- watchlist edits shared by the to-do list, text box and services --
+
+    def add_watch(self, summary: str, description: str | None = None) -> dict[str, Any]:
+        """Add an item to the watchlist (matched to a product on next refresh)."""
+        summary = summary.strip()
+        item: dict[str, Any] = {
+            "uid": uuid4().hex,
+            "summary": summary,
+            "status": "needs_action",
+            "product_id": None,
+            "matched_name": None,
+            "matched_for": None,
+        }
+        if explicit := find_product_id(description) or find_product_id(summary):
+            item.update(product_id=explicit, matched_for=summary)
+            if explicit in self.storage.excluded:
+                self.storage.excluded.remove(explicit)
+        self.storage.watchlist.append(item)
+        self.storage.async_schedule_save()
+        return item
+
+    def stop_watching(self, product_id: str) -> bool:
+        """Remove a product from the watchlist and the frequently bought list."""
+        before = len(self.storage.watchlist)
+        self.storage.watchlist = [
+            i for i in self.storage.watchlist if i.get("product_id") != product_id
+        ]
+        removed = len(self.storage.watchlist) != before
+        if any(f["product_id"] == product_id for f in self.storage.frequent):
+            if product_id not in self.storage.excluded:
+                self.storage.excluded.append(product_id)
+            removed = True
+        self.storage.async_schedule_save()
+        return removed
 
     # ----- purchases / frequently bought -------------------------------
 

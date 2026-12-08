@@ -79,32 +79,87 @@
       "name": "Add to Kroger cart",
       "description": "Adds a product to your Kroger cart and logs it toward your frequently bought list.",
       "fields": {
-        "product_id": {"name": "Product ID", "description": "13-digit Kroger product ID / UPC."},
-        "term": {"name": "Search term", "description": "Used when no product ID is given; adds the best match."},
-        "quantity": {"name": "Quantity", "description": "How many to add."},
-        "modality": {"name": "Delivery or pickup", "description": "Overrides the default from options."}
+        "product_id": {
+          "name": "Product ID",
+          "description": "13-digit Kroger product ID / UPC."
+        },
+        "term": {
+          "name": "Search term",
+          "description": "Used when no product ID is given; adds the best match."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many to add."
+        },
+        "modality": {
+          "name": "Delivery or pickup",
+          "description": "Overrides the default from options."
+        },
+        "entity_id": {
+          "name": "Product sensor",
+          "description": "A Kroger Watch product sensor (used by the dashboard)."
+        }
       }
     },
     "search": {
       "name": "Search Kroger",
       "description": "Searches your store's catalog and returns product IDs and prices.",
       "fields": {
-        "term": {"name": "Search term", "description": "What to search for."},
-        "limit": {"name": "Max results", "description": "Up to 50."}
+        "term": {
+          "name": "Search term",
+          "description": "What to search for."
+        },
+        "limit": {
+          "name": "Max results",
+          "description": "Up to 50."
+        }
       }
     },
     "log_purchase": {
       "name": "Log a purchase",
       "description": "Counts a purchase toward your frequently bought list without touching your cart.",
       "fields": {
-        "product_id": {"name": "Product ID", "description": "13-digit Kroger product ID / UPC."},
-        "term": {"name": "Search term", "description": "Used when no product ID is given."},
-        "quantity": {"name": "Quantity", "description": "How many you bought."}
+        "product_id": {
+          "name": "Product ID",
+          "description": "13-digit Kroger product ID / UPC."
+        },
+        "term": {
+          "name": "Search term",
+          "description": "Used when no product ID is given."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "How many you bought."
+        }
       }
     },
     "rebuild_frequent": {
       "name": "Rebuild frequently bought list",
       "description": "Rebuilds the list now instead of waiting for the 1st of the month."
+    },
+    "watch": {
+      "name": "Watch an item",
+      "description": "Starts watching a product, the same as adding it to the watchlist.",
+      "fields": {
+        "term": {
+          "name": "Item",
+          "description": "Product name or 13-digit Kroger product ID."
+        }
+      }
+    },
+    "stop_watching": {
+      "name": "Stop watching",
+      "description": "Removes a product from the watchlist and the frequently bought list.",
+      "fields": {
+        "entity_id": {
+          "name": "Product sensor",
+          "description": "A Kroger Watch product sensor."
+        },
+        "product_id": {
+          "name": "Product ID",
+          "description": "13-digit Kroger product ID."
+        }
+      }
     }
   }
 }

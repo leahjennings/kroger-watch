@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
 
 from homeassistant.components.todo import (
     TodoItem,
@@ -101,18 +100,7 @@ class KrogerWatchlist(KrogerEntity, TodoListEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
-        summary = (item.summary or "").strip()
-        new: dict[str, Any] = {
-            "uid": uuid4().hex,
-            "summary": summary,
-            "status": "needs_action",
-            "product_id": None,
-            "matched_name": None,
-            "matched_for": None,
-        }
-        if explicit := find_product_id(item.description) or find_product_id(summary):
-            new.update(product_id=explicit, matched_for=summary)
-        self._items.append(new)
+        self.coordinator.add_watch(item.summary or "", item.description)
         await self._async_changed()
 
     async def async_update_todo_item(self, item: TodoItem) -> None:

@@ -20,7 +20,7 @@ from .coordinator import KrogerCoordinator
 from .services import async_setup_services
 from .storage import KrogerStorage
 
-PLATFORMS = [Platform.SENSOR, Platform.TODO]
+PLATFORMS = [Platform.SENSOR, Platform.TEXT, Platform.TODO]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

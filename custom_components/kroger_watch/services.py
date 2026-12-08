@@ -25,6 +25,8 @@ from .const import (
     SERVICE_LOG_PURCHASE,
     SERVICE_REBUILD_FREQUENT,
     SERVICE_SEARCH,
+    SERVICE_STOP_WATCHING,
+    SERVICE_WATCH,
 )
 
 if TYPE_CHECKING:
@@ -35,10 +37,12 @@ ATTR_TERM = "term"
 ATTR_QUANTITY = "quantity"
 ATTR_MODALITY = "modality"
 ATTR_LIMIT = "limit"
+ATTR_ENTITY_ID = "entity_id"
 
 ADD_SCHEMA = vol.All(
     vol.Schema(
         {
+            vol.Optional(ATTR_ENTITY_ID): cv.entity_id,
             vol.Optional(ATTR_PRODUCT_ID): cv.string,
             vol.Optional(ATTR_TERM): cv.string,
             vol.Optional(ATTR_QUANTITY, default=1): vol.All(
@@ -47,8 +51,20 @@ ADD_SCHEMA = vol.All(
             vol.Optional(ATTR_MODALITY): vol.In(MODALITIES),
         }
     ),
-    cv.has_at_least_one_key(ATTR_PRODUCT_ID, ATTR_TERM),
+    cv.has_at_least_one_key(ATTR_ENTITY_ID, ATTR_PRODUCT_ID, ATTR_TERM),
 )
+
+STOP_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Optional(ATTR_ENTITY_ID): cv.entity_id,
+            vol.Optional(ATTR_PRODUCT_ID): cv.string,
+        }
+    ),
+    cv.has_at_least_one_key(ATTR_ENTITY_ID, ATTR_PRODUCT_ID),
+)
+
+WATCH_SCHEMA = vol.Schema({vol.Required(ATTR_TERM): cv.string})
 
 LOG_SCHEMA = vol.All(
     vol.Schema(
@@ -80,12 +96,23 @@ def _entry(hass: HomeAssistant) -> KrogerConfigEntry:
     return entries[0]
 
 
+def _product_id_from_entity(hass: HomeAssistant, entity_id: str) -> str:
+    state = hass.states.get(entity_id)
+    pid = state.attributes.get(ATTR_PRODUCT_ID) if state else None
+    if not pid:
+        raise ServiceValidationError(f"{entity_id} is not a Kroger Watch product")
+    return str(pid)
+
+
 async def _resolve(entry: KrogerConfigEntry, call: ServiceCall) -> tuple[str, str]:
-    """Return (product_id, name) for a call with product_id or term."""
+    """Return (product_id, name) for a call with entity_id, product_id or term."""
     runtime = entry.runtime_data
     coordinator = runtime.coordinator
+    pid = call.data.get(ATTR_PRODUCT_ID)
+    if entity_id := call.data.get(ATTR_ENTITY_ID):
+        pid = _product_id_from_entity(call.hass, entity_id)
     try:
-        if pid := call.data.get(ATTR_PRODUCT_ID):
+        if pid:
             product = (coordinator.data or {}).get(pid)
             if product is None:
                 found = await runtime.api.async_get_products([pid], coordinator.location_id)
@@ -137,6 +164,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
         products: list[dict[str, Any]] = [p.as_dict() for p in results]
         return {"products": products}
 
+    async def stop_watching(call: ServiceCall) -> None:
+        entry = _entry(hass)
+        pid = call.data.get(ATTR_PRODUCT_ID)
+        if entity_id := call.data.get(ATTR_ENTITY_ID):
+            pid = _product_id_from_entity(hass, entity_id)
+        coordinator = entry.runtime_data.coordinator
+        if not coordinator.stop_watching(pid):
+            raise ServiceValidationError(f"Product {pid} is not being watched")
+        await coordinator.async_refresh()
+
+    async def watch(call: ServiceCall) -> None:
+        entry = _entry(hass)
+        coordinator = entry.runtime_data.coordinator
+        coordinator.add_watch(call.data[ATTR_TERM])
+        await coordinator.async_refresh()
+
     async def rebuild_frequent(call: ServiceCall) -> ServiceResponse:
         entry = _entry(hass)
         frequent = entry.runtime_data.coordinator.rebuild_frequent()
@@ -153,6 +196,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_LOG_PURCHASE, log_purchase, schema=LOG_SCHEMA
     )
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOP_WATCHING, stop_watching, schema=STOP_SCHEMA
+    )
+    hass.services.async_register(DOMAIN, SERVICE_WATCH, watch, schema=WATCH_SCHEMA)
     hass.services.async_register(
         DOMAIN,
         SERVICE_SEARCH,

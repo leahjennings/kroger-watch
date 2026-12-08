@@ -4,19 +4,32 @@ Watches prices, sales and delivery availability for the groceries you care about
 
 It signs in with your own Kroger account. It only reads your profile ID and adds items to your cart. It never places orders.
 
+## Kroger dashboard
+
+`dashboards/kroger.yaml` is a ready-made dashboard: a text box to start watching an item, then tiles grouped into **On sale now**, **Watching** and **Frequently bought**. Each tile shows the price, the deal and delivery status.
+
+- **Tap** a tile to add it to your Kroger cart (it asks first).
+- **Press and hold** to stop watching (it asks first).
+- **Double tap** for details.
+
+It needs the free **auto-entities** card: HACS > search "auto-entities" > Download, then refresh the app. Then Settings > Dashboards > Add dashboard > New dashboard from scratch, name it "Kroger", open it, tap Edit, then the three-dot menu > Raw configuration editor. Paste the file and save.
+
+The Watchlist to-do list still works, so you can add items by voice ("Add milk to Kroger Watchlist").
+
 ## What you get
 
 | Entity | What it is |
 |---|---|
-| `todo.kroger_<store>_watchlist` | Your pinned items. Add things like "fairlife 2% milk" or a 13-digit Kroger product ID. Check an item off to pause it. |
+| `text.kroger_<store>_watch_an_item` | Type a product here to start watching it. The box clears itself. |
+| `todo.kroger_<store>_watchlist` | The same watchlist as a to-do list, for voice. Add things like "fairlife 2% milk" or a 13-digit Kroger product ID. Check an item off to pause it. |
 | `todo.kroger_<store>_frequently_bought` | Your most-bought items, rebuilt on the 1st of each month. Delete one to stop watching it. |
-| `sensor.kroger_<store>_<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, stock level, delivery and curbside availability, and a link. |
+| `sensor.<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, `deal`, `delivery_status`, `section` (sale, watchlist or frequent), stock level and a link. |
 | `sensor.kroger_<store>_items_on_sale` | How many watched items are on sale, with the list in attributes. |
 | `sensor.kroger_<store>_items_watched` | Count, plus anything not available for delivery or not found at your store. |
 
 Events: `kroger_watch_sale` (an item just went on sale, or its sale price dropped further) and `kroger_watch_available` (an item became available for delivery).
 
-Actions: `kroger_watch.add_to_cart`, `kroger_watch.search`, `kroger_watch.log_purchase`, `kroger_watch.rebuild_frequent`.
+Actions: `kroger_watch.add_to_cart`, `kroger_watch.watch`, `kroger_watch.stop_watching`, `kroger_watch.search`, `kroger_watch.log_purchase`, `kroger_watch.rebuild_frequent`.
 
 ## Setup
 
