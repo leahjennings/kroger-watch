@@ -97,7 +97,7 @@ Open the **Kroger Watchlist** to-do list in the HA app and add items. Each item 
 
 - **Kroger doesn't share purchase history** through its API, even when you're signed in. The frequently bought list learns from items you add to your cart through Home Assistant (the notification button or `kroger_watch.add_to_cart`). You can also count a store trip with `kroger_watch.log_purchase`.
 - **Sale prices** are Kroger's promo price at your store. Digital coupons and the weekly ad aren't in the API.
-- **"Available for delivery"** comes from asking Kroger's API for the item with `filter.fulfillment=dth` (delivery to home), which can differ from the item's own delivery flag. Product sensors show both: `delivery` (what tiles and alerts use), `delivery_flag` (the item flag) and `delivery_source` (`dth`, or `flag` if the dth check failed). It doesn't check delivery time slots.
+- **"Available for delivery"** is Kroger's per-item delivery flag for your store. It doesn't check delivery time slots. **"Not available at this store"** means Kroger offers the item no way at all right now (no delivery, pickup or in-store).
 - **"Out of stock in store"** is Kroger's stock level for the store shelf, which is what pickup and in-store shopping use. Kroger Delivery can come from elsewhere, so an item can be out of stock in store and still show Delivery OK.
 - **First run:** you'll get one notification for each watched item that's already on sale. After that, you're only notified about changes.
 - **Sign-in expiry:** if Kroger's login expires, Home Assistant shows a "re-authenticate" prompt under Settings. Sign in again with the same account.

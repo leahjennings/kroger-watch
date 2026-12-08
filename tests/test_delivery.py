@@ -1,8 +1,6 @@
-"""Delivery availability comes from filter.fulfillment=dth."""
+"""Delivery follows Kroger's per-item flag; nothing offered = unavailable."""
 
 from __future__ import annotations
-
-import pytest
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -12,46 +10,37 @@ from custom_components.kroger_watch.const import DOMAIN
 from .conftest import EGGS, MILK
 
 
-@pytest.fixture
-def dth_ids() -> set[str]:
-    # Kroger Delivery has eggs even though the item flag says no delivery,
-    # and doesn't have milk even though the flag says yes.
-    return {EGGS}
-
-
-async def test_dth_overrides_flag(
-    hass: HomeAssistant, kroger_api, setup_credentials, config_entry
+async def test_delivery_follows_flag_and_unavailable_items(
+    hass: HomeAssistant, kroger_api, products, setup_credentials, config_entry
 ) -> None:
+    # Like the holiday Coke Zero: in stock, but Kroger offers it no way at all.
+    products[EGGS]["items"][0]["inventory"]["stockLevel"] = "HIGH"
+    products[EGGS]["items"][0]["fulfillment"] = {
+        "curbside": False, "delivery": False, "instore": False, "shiptohome": False
+    }
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
-    coordinator = config_entry.runtime_data.coordinator
-    await hass.services.async_call(DOMAIN, "watch", {"term": MILK}, blocking=True)
-    await hass.services.async_call(DOMAIN, "watch", {"term": EGGS}, blocking=True)
+    for pid in (MILK, EGGS):
+        await hass.services.async_call(DOMAIN, "watch", {"term": pid}, blocking=True)
     await hass.async_block_till_done()
 
     reg = er.async_get(hass)
-    eggs = hass.states.get(reg.async_get_entity_id("sensor", DOMAIN, f"{config_entry.entry_id}_product_{EGGS}"))
-    milk = hass.states.get(reg.async_get_entity_id("sensor", DOMAIN, f"{config_entry.entry_id}_product_{MILK}"))
-    assert eggs.attributes["delivery_status"] == "Delivery OK · out of stock in store"
-    assert eggs.attributes["delivery_flag"] is False
-    assert eggs.attributes["delivery_source"] == "dth"
-    assert milk.attributes["delivery_status"] == "No delivery"
-    assert milk.attributes["delivery_flag"] is True
 
-    # Search action shows both answers too.
-    resp = await hass.services.async_call(DOMAIN, "search", {"term": "eggs"}, blocking=True, return_response=True)
-    assert resp["products"][0]["delivery"] is True
-    assert resp["products"][0]["delivery_flag"] is False
-    assert coordinator.data[EGGS].available_for_delivery is True
+    def attrs(pid: str) -> dict:
+        eid = reg.async_get_entity_id("sensor", DOMAIN, f"{config_entry.entry_id}_product_{pid}")
+        return hass.states.get(eid).attributes
 
+    assert attrs(EGGS)["delivery_status"] == "Not available at this store"
+    assert attrs(EGGS)["tile_color"] == "red"
+    assert "delivery_flag" not in attrs(EGGS)
+    assert attrs(MILK)["delivery_status"] == "Delivery OK"
 
-@pytest.mark.parametrize("dth_ids", [set()])
-async def test_empty_dth_answer_falls_back_to_flag(
-    hass: HomeAssistant, kroger_api, setup_credentials, config_entry, dth_ids
-) -> None:
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    # No extra delivery-to-home lookups any more.
+    assert not [c for c in kroger_api.mock_calls if "filter.fulfillment" in str(c[1])]
+
+    # Out of stock in store but still offered for pickup only.
+    products[EGGS]["items"][0]["fulfillment"]["curbside"] = True
+    products[EGGS]["items"][0]["inventory"]["stockLevel"] = "TEMPORARILY_OUT_OF_STOCK"
+    await config_entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
-    await hass.services.async_call(DOMAIN, "watch", {"term": MILK}, blocking=True)
-    await hass.async_block_till_done()
-    milk = config_entry.runtime_data.coordinator.data[MILK]
-    assert milk.delivery is True and milk.delivery_source == "flag"
+    assert attrs(EGGS)["delivery_status"] == "No delivery · out of stock in store"

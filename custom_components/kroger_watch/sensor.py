@@ -123,8 +123,11 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
         else:
             section = "watchlist" if SOURCE_WATCHLIST in lists else "frequent"
             deal = "Regular price"
-        delivery_status = "Delivery OK" if product.delivery else "No delivery"
-        if not product.in_stock:
+        if not product.offered_here:
+            delivery_status = "Not available at this store"
+        else:
+            delivery_status = "Delivery OK" if product.delivery else "No delivery"
+        if product.offered_here and not product.in_stock:
             delivery_status += " · out of stock in store"
         warning = self.coordinator.allergen_warning(product)
         notes = " · ".join(p for p in (warning, deal, delivery_status) if p)
@@ -157,8 +160,6 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
             "stock_level": product.stock_level,
             "in_stock_at_store": product.in_stock,
             "delivery": product.delivery,
-            "delivery_flag": product.delivery_flag,
-            "delivery_source": product.delivery_source,
             "available_for_delivery": product.available_for_delivery,
             "curbside": product.curbside,
             "in_store": product.in_store,
