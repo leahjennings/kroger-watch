@@ -108,7 +108,7 @@ async def test_weekly_ad_notification_and_card(
     dashboard = yaml.safe_load(
         (Path(__file__).parent.parent / "dashboards" / "kroger.yaml").read_text()
     )
-    card = next(c for c in dashboard["views"][0]["cards"] if c["type"] == "markdown")
+    card = next(c for c in dashboard["views"][0]["cards"] if c.get("title") == "Weekly ad deals")
     from homeassistant.helpers import entity_registry as er
 
     ad_sensor = er.async_get(hass).async_get_entity_id(

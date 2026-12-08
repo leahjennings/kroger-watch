@@ -30,10 +30,50 @@ async def test_dashboard_flow(
     # Typing in the text box starts watching and clears the box.
     text = _text_entity(hass, config_entry.entry_id)
     assert hass.states.get(text).name == "Kroger Jeffersonville Commons Watch an item"
+    from homeassistant.core import Event, callback
+
+    seen_states: list[str] = []
+
+    @callback
+    def _track(event: Event) -> None:
+        if event.data["entity_id"] == text:
+            seen_states.append(event.data["new_state"].state)
+
+    hass.bus.async_listen("state_changed", _track)
     await hass.services.async_call("text", "set_value", {"entity_id": text, "value": "milk"}, blocking=True)
-    await coordinator.async_refresh()
     await hass.async_block_till_done()
-    assert hass.states.get(text).state == ""
+    state = hass.states.get(text)
+    assert state.state == ""
+    # The box shows the typed text, then empties (so the app clears it).
+    assert seen_states[:1] == ["milk"] and seen_states[-1] == ""
+    assert state.attributes["status"] == 'Now watching "milk": matched Kroger 2% Reduced Fat Milk (1 gal).'
+    assert state.attributes["unmatched"] == []
+
+    # Something Kroger can't match is reported, not silently hidden.
+    await hass.services.async_call("text", "set_value", {"entity_id": text, "value": "zzqx widget"}, blocking=True)
+    await hass.async_block_till_done()
+    state = hass.states.get(text)
+    assert state.attributes["status"].startswith('No Kroger match for "zzqx widget"')
+    assert state.attributes["unmatched"] == ["zzqx widget"]
+
+    # Status card renders it.
+    from pathlib import Path
+
+    import yaml
+    from homeassistant.helpers.template import Template
+
+    dashboard = yaml.safe_load((Path(__file__).parent.parent / "dashboards" / "kroger.yaml").read_text())
+    status_card = dashboard["views"][0]["cards"][1]
+    rendered = Template(status_card["content"], hass).async_render()
+    assert 'No Kroger match for "zzqx widget"' in rendered
+    assert "**No match yet:** zzqx widget" in rendered
+    todo_id = er.async_get(hass).async_get_entity_id("todo", DOMAIN, f"{config_entry.entry_id}_watchlist")
+    uid = next(
+        i["uid"]
+        for i in (await hass.services.async_call("todo", "get_items", {"entity_id": todo_id}, blocking=True, return_response=True))[todo_id]["items"]
+        if i["summary"] == "zzqx widget"
+    )
+    await hass.services.async_call("todo", "remove_item", {"entity_id": todo_id, "item": uid}, blocking=True)
 
     # The watch action works too (for scripts and automations).
     await hass.services.async_call(DOMAIN, "watch", {"term": f"eggs {EGGS}"}, blocking=True)

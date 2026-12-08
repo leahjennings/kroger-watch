@@ -29,6 +29,17 @@ views:
                 name: "Type an item, then press Return"
 
       - type: markdown
+        content: >-
+          {% set t = states.text | selectattr('attributes.unmatched', 'defined') | list | first %}
+          {% if t is defined %}
+          {% if t.attributes.status %}{{ t.attributes.status }}{% else %}Type an item above to start watching it.{% endif %}
+          {% if t.attributes.unmatched %}
+
+          **No match yet:** {{ t.attributes.unmatched | join(', ') }}
+          {% endif %}
+          {% endif %}
+
+      - type: markdown
         title: Weekly ad deals
         content: >-
           {% set s = states.sensor | selectattr('attributes.ad_deals', 'defined') | list | first %}

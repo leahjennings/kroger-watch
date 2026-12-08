@@ -31,7 +31,7 @@ Flipp's data feed is unofficial and undocumented, so it can change without notic
 
 | Entity | What it is |
 |---|---|
-| `text.kroger_<store>_watch_an_item` | Type a product here to start watching it. The box clears itself. |
+| `text.kroger_<store>_watch_an_item` | Type a product here to start watching it. The box clears itself, and its `status` attribute says what it matched (or that nothing matched). `unmatched` lists watchlist items with no Kroger match yet. |
 | `todo.kroger_<store>_watchlist` | The same watchlist as a to-do list, for voice. Add things like "fairlife 2% milk" or a 13-digit Kroger product ID. Check an item off to pause it. |
 | `todo.kroger_<store>_frequently_bought` | Your most-bought items, rebuilt on the 1st of each month. Delete one to stop watching it. |
 | `sensor.<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, `deal`, `delivery_status`, `section` (sale, watchlist or frequent), stock level and a link. |

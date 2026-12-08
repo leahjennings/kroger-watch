@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.text import TextEntity, TextMode
 from homeassistant.core import HomeAssistant
@@ -26,6 +26,22 @@ async def async_setup_entry(
     async_add_entities([KrogerWatchText(entry.runtime_data.coordinator)])
 
 
+def watch_status(coordinator: KrogerCoordinator, uid: str | None) -> str | None:
+    """One line describing what happened to the last item typed in."""
+    item = next((i for i in coordinator.storage.watchlist if i["uid"] == uid), None)
+    if item is None:
+        return None
+    if item.get("product_id"):
+        name = item.get("matched_name") or item["product_id"]
+        return f'Now watching "{item["summary"]}": matched {name}.'
+    if item.get("no_match"):
+        return (
+            f'No Kroger match for "{item["summary"]}". Try a shorter or different '
+            "name, or edit it in the Kroger Watchlist list."
+        )
+    return f'Looking for "{item["summary"]}"...'
+
+
 class KrogerWatchText(KrogerEntity, TextEntity):
     """Type a product here to start watching it. The box clears itself."""
 
@@ -38,10 +54,31 @@ class KrogerWatchText(KrogerEntity, TextEntity):
 
     def __init__(self, coordinator: KrogerCoordinator) -> None:
         super().__init__(coordinator, "watch_text")
+        self._last_uid: str | None = None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        unmatched = [
+            i["summary"]
+            for i in self.coordinator.storage.watchlist
+            if i.get("status") == "needs_action" and not i.get("product_id")
+        ]
+        return {
+            "status": watch_status(self.coordinator, self._last_uid),
+            "unmatched": unmatched,
+        }
 
     async def async_set_value(self, value: str) -> None:
-        if value.strip():
-            self.coordinator.add_watch(value)
-            await self.coordinator.async_request_refresh()
+        value = value.strip()
+        if not value:
+            self._attr_native_value = ""
+            self.async_write_ha_state()
+            return
+        # Show what was typed while matching, then clear. The change from the
+        # typed text back to empty is what makes the app empty the box.
+        self._last_uid = self.coordinator.add_watch(value)["uid"]
+        self._attr_native_value = value
+        self.async_write_ha_state()
+        await self.coordinator.async_refresh()
         self._attr_native_value = ""
         self.async_write_ha_state()
