@@ -1,0 +1,56 @@
+add_to_cart:
+  fields:
+    product_id:
+      example: "0001111041700"
+      selector:
+        text:
+    term:
+      example: "kroger 2% milk gallon"
+      selector:
+        text:
+    quantity:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    modality:
+      selector:
+        select:
+          options:
+            - DELIVERY
+            - PICKUP
+
+search:
+  fields:
+    term:
+      required: true
+      example: "fairlife milk"
+      selector:
+        text:
+    limit:
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+
+log_purchase:
+  fields:
+    product_id:
+      selector:
+        text:
+    term:
+      selector:
+        text:
+    quantity:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+
+rebuild_frequent:

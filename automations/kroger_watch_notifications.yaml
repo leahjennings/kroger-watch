@@ -1,0 +1,80 @@
+# Kroger Watch notifications for the Home Assistant app.
+#
+# 1. Replace every notify.mobile_app_YOUR_PHONE below with your phone's notify
+#    action (Developer tools > Actions, search "mobile_app").
+# 2. Paste into automations.yaml, or create three automations and paste each
+#    one in YAML mode (Settings > Automations > three-dot menu > Edit in YAML).
+
+- id: kroger_watch_sale
+  alias: "Kroger: item on sale"
+  description: "Notify when a watched Kroger item goes on sale, with an Add to cart button."
+  mode: queued
+  max: 25
+  triggers:
+    - trigger: event
+      event_type: kroger_watch_sale
+  actions:
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: "On sale at Kroger"
+        message: >-
+          {{ trigger.event.data.name }}: ${{ '%.2f' | format(trigger.event.data.sale_price) }}
+          (reg ${{ '%.2f' | format(trigger.event.data.regular_price) }},
+          save ${{ '%.2f' | format(trigger.event.data.savings) }}).{{ '' if trigger.event.data.delivery else ' Not available for delivery right now.' }}
+        data:
+          group: kroger
+          tag: "kroger-{{ trigger.event.data.product_id }}"
+          url: "{{ trigger.event.data.url }}"
+          clickAction: "{{ trigger.event.data.url }}"
+          image: "{{ trigger.event.data.image_url }}"
+          actions:
+            - action: "KROGER_ADD_{{ trigger.event.data.product_id }}"
+              title: "Add to cart"
+
+- id: kroger_watch_available
+  alias: "Kroger: item available for delivery"
+  description: "Notify when a watched Kroger item is back in stock for delivery."
+  mode: queued
+  max: 25
+  triggers:
+    - trigger: event
+      event_type: kroger_watch_available
+  actions:
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: "Available for delivery"
+        message: >-
+          {{ trigger.event.data.name }} is available for delivery from Kroger
+          {{ trigger.event.data.store }} at ${{ '%.2f' | format(trigger.event.data.price) }}.
+        data:
+          group: kroger
+          tag: "kroger-{{ trigger.event.data.product_id }}"
+          url: "{{ trigger.event.data.url }}"
+          clickAction: "{{ trigger.event.data.url }}"
+          image: "{{ trigger.event.data.image_url }}"
+          actions:
+            - action: "KROGER_ADD_{{ trigger.event.data.product_id }}"
+              title: "Add to cart"
+
+- id: kroger_watch_add_to_cart
+  alias: "Kroger: Add to cart button"
+  description: "Handles the Add to cart button on Kroger Watch notifications."
+  mode: queued
+  triggers:
+    - trigger: event
+      event_type: mobile_app_notification_action
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.event.data.action is string and trigger.event.data.action.startswith('KROGER_ADD_') }}"
+  actions:
+    - action: kroger_watch.add_to_cart
+      data:
+        product_id: "{{ trigger.event.data.action[11:] }}"
+      response_variable: added
+    - action: notify.mobile_app_YOUR_PHONE
+      data:
+        title: "Added to your Kroger cart"
+        message: "{{ added.name }}"
+        data:
+          group: kroger
+          tag: "kroger-{{ added.product_id }}"

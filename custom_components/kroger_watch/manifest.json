@@ -1,0 +1,12 @@
+{
+  "domain": "kroger_watch",
+  "name": "Kroger Watch",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["application_credentials"],
+  "documentation": "https://developer.kroger.com",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

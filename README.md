@@ -1,1 +1,71 @@
-# kroger-watch
+# Kroger Watch for Home Assistant
+
+Watches prices, sales and delivery availability for the groceries you care about at your Kroger store. It sends a phone notification when something goes on sale or comes back for delivery, with an **Add to cart** button that puts the item in your Kroger cart.
+
+It signs in with your own Kroger account. It only reads your profile ID and adds items to your cart. It never places orders.
+
+## What you get
+
+| Entity | What it is |
+|---|---|
+| `todo.kroger_<store>_watchlist` | Your pinned items. Add things like "fairlife 2% milk" or a 13-digit Kroger product ID. Check an item off to pause it. |
+| `todo.kroger_<store>_frequently_bought` | Your most-bought items, rebuilt on the 1st of each month. Delete one to stop watching it. |
+| `sensor.kroger_<store>_<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, stock level, delivery and curbside availability, and a link. |
+| `sensor.kroger_<store>_items_on_sale` | How many watched items are on sale, with the list in attributes. |
+| `sensor.kroger_<store>_items_watched` | Count, plus anything not available for delivery or not found at your store. |
+
+Events: `kroger_watch_sale` (an item just went on sale, or its sale price dropped further) and `kroger_watch_available` (an item became available for delivery).
+
+Actions: `kroger_watch.add_to_cart`, `kroger_watch.search`, `kroger_watch.log_purchase`, `kroger_watch.rebuild_frequent`.
+
+## Setup
+
+### 1. Create a Kroger developer app (one time, free)
+
+1. Sign in at https://developer.kroger.com with a Kroger account and create an application.
+2. Use the **Production** environment.
+3. Enable the **Products**, **Locations**, **Cart** and **Identity** APIs.
+4. Set the redirect URI to `https://my.home-assistant.io/redirect/oauth`
+5. Copy the **client ID** and **client secret**.
+
+### 2. Install the integration
+
+Copy the `custom_components/kroger_watch` folder into your Home Assistant `/config/custom_components/` folder (File editor, Studio Code Server or Samba all work), then restart Home Assistant.
+
+If you'd rather install from the store, push this folder to a GitHub repo and add it as a custom repository.
+
+### 3. Add it
+
+1. **Settings > Devices & services > Add integration > Kroger Watch**
+2. Paste the client ID and client secret when asked.
+3. Sign in to Kroger and approve access.
+4. Enter your ZIP code and pick your store. Kroger Jeffersonville Commons (`02400776`) is preselected for 47130.
+
+If the sign-in page asks for your Home Assistant URL, that comes from my.home-assistant.io. Enter the address you use to reach Home Assistant.
+
+### 4. Turn on notifications
+
+Open `automations/kroger_watch_notifications.yaml`, replace `notify.mobile_app_YOUR_PHONE` with your phone's notify action, and paste the three automations into `automations.yaml` (or add each one in YAML mode). Reload automations.
+
+### 5. Add items
+
+Open the **Kroger Watchlist** to-do list in the HA app and add items. Each item is matched to the top search result sold at your store, and the item's description shows what it matched. If the match is wrong:
+
+- make the name more specific ("kroger large brown eggs 12 ct"), or
+- run **Developer tools > Actions > Kroger Watch: Search**, copy the `product_id` you want, and paste it into the item's description.
+
+## Options
+
+**Settings > Devices & services > Kroger Watch > Configure**
+
+- **Check prices every:** default 3 hours. About 8 calls a day for the whole list, well under Kroger's 10,000-a-day limit.
+- **Add to cart for:** Delivery or Pickup.
+- **Frequently bought:** list size (0 turns it off), how far back to look, and how many purchases count as frequent.
+
+## Good to know
+
+- **Kroger doesn't share purchase history** through its API, even when you're signed in. The frequently bought list learns from items you add to your cart through Home Assistant (the notification button or `kroger_watch.add_to_cart`). You can also count a store trip with `kroger_watch.log_purchase`.
+- **Sale prices** are Kroger's promo price at your store. Digital coupons and the weekly ad aren't in the API.
+- **"Available for delivery"** means the store offers the item for delivery and doesn't report it as out of stock. It doesn't check delivery time slots.
+- **First run:** you'll get one notification for each watched item that's already on sale. After that, you're only notified about changes.
+- **Sign-in expiry:** if Kroger's login expires, Home Assistant shows a "re-authenticate" prompt under Settings. Sign in again with the same account.
