@@ -236,16 +236,12 @@ class Location:
 def deliverable_at(product: Product | None) -> bool:
     """Can Kroger Delivery actually fill this product from this location?
 
-    The delivery flag only says the location *can* deliver the product. It
-    also has to be in stock there and have a price; an out-of-stock product
-    at the delivery location still reports delivery=true with no price.
+    The delivery flag only says the location *can* deliver the product; it
+    stays on when the location has run out. So it also has to be in stock
+    there. (The delivery location never returns prices, so price isn't
+    part of this; prices come from your store.)
     """
-    return bool(
-        product
-        and product.delivery
-        and product.in_stock
-        and product.regular_price is not None
-    )
+    return bool(product and product.delivery and product.in_stock)
 
 
 def with_delivery_from(product: Product, other: Product | None) -> Product:

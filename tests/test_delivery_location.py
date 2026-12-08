@@ -80,14 +80,13 @@ async def test_out_of_stock_at_hub_is_not_deliverable(
     assert data[EGGS].delivery is False
     assert data[MILK].delivery is True
 
-    # In stock but no price at the hub: still not deliverable.
-    products[EGGS]["items"][0]["inventory"]["stockLevel"] = "HIGH"
-    products[EGGS]["items"][0]["fulfillment"]["delivery"] = True
-    products[EGGS]["items"][0]["price"] = None
+    # Like the real spoke: no prices at all. In stock + flag on = deliverable.
     from custom_components.kroger_watch.api import Product, deliverable_at
 
-    assert deliverable_at(Product.from_api(products[EGGS])) is False
-    products[EGGS]["items"][0]["price"] = {"regular": 4.29, "promo": 0}
+    products[EGGS]["items"][0]["fulfillment"]["delivery"] = True
+    products[EGGS]["items"][0]["price"] = None
+    assert deliverable_at(Product.from_api(products[EGGS])) is False  # out of stock
+    products[EGGS]["items"][0]["inventory"]["stockLevel"] = "HIGH"
     assert deliverable_at(Product.from_api(products[EGGS])) is True
     # inStore (camelCase) is read correctly.
     assert Product.from_api(products[EGGS]).in_store is True
