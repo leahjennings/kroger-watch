@@ -73,7 +73,7 @@ Open `automations/kroger_watch_notifications.yaml`, replace `notify.mobile_app_Y
 
 ### 5. Add items
 
-Open the **Kroger Watchlist** to-do list in the HA app and add items. Each item is matched to the top search result sold at your store, and the item's description shows what it matched. If the match is wrong:
+Open the **Kroger Watchlist** to-do list in the HA app and add items. Each item is matched to the top search result sold at your store, and the item's description shows what it matched. If Kroger finds nothing for the exact wording, Kroger Watch retries without filler words and sizes ("and", "12 pk"), then with fewer words, keeping the first word (usually the brand). Those show as "Closest match." Items that still don't match are retried once a day. If the match is wrong:
 
 - make the name more specific ("kroger large brown eggs 12 ct"), or
 - run **Developer tools > Actions > Kroger Watch: Search**, copy the `product_id` you want, and paste it into the item's description.

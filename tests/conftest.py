@@ -101,10 +101,11 @@ def kroger_api(
             ids = query["filter.productId"].split(",")
             body = {"data": [products[i] for i in ids if i in products]}
         else:
+            # Like Kroger: every word must match.
             term = query.get("filter.term", "").lower()
             body = {
                 "data": [
-                    p for p in products.values() if any(w in p["description"].lower() for w in term.split())
+                    p for p in products.values() if all(w in p["description"].lower() for w in term.split())
                 ]
             }
         return AiohttpClientMockResponse(method, url, json=body)

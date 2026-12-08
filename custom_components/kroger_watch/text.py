@@ -33,11 +33,17 @@ def watch_status(coordinator: KrogerCoordinator, uid: str | None) -> str | None:
         return None
     if item.get("product_id"):
         name = item.get("matched_name") or item["product_id"]
+        if item.get("matched_term"):
+            return (
+                f'Now watching "{item["summary"]}": closest match was {name} '
+                f'(searched "{item["matched_term"]}"). Not right? Edit it in the '
+                "Kroger Watchlist list."
+            )
         return f'Now watching "{item["summary"]}": matched {name}.'
     if item.get("no_match"):
         return (
-            f'No Kroger match for "{item["summary"]}". Try a shorter or different '
-            "name, or edit it in the Kroger Watchlist list."
+            f'No Kroger match for "{item["summary"]}", even with fewer words. Try '
+            "different wording, or edit it in the Kroger Watchlist list."
         )
     return f'Looking for "{item["summary"]}"...'
 

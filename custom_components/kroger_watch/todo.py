@@ -76,7 +76,10 @@ class KrogerWatchlist(KrogerEntity, TodoListEntity):
                     "Kroger product ID here."
                 )
             return "Matching..."
-        lines = [f"Matched: {item.get('matched_name') or item['product_id']}"]
+        label = "Closest match" if item.get("matched_term") else "Matched"
+        lines = [f"{label}: {item.get('matched_name') or item['product_id']}"]
+        if item.get("matched_term"):
+            lines.append(f'(searched "{item["matched_term"]}")')
         if price := _price_line(self.coordinator, item["product_id"]):
             lines.append(price)
         lines.append(f"ID: {item['product_id']}")
@@ -111,7 +114,13 @@ class KrogerWatchlist(KrogerEntity, TodoListEntity):
 
         if item.summary is not None and item.summary.strip() != stored["summary"]:
             stored["summary"] = item.summary.strip()
-            stored.update(product_id=None, matched_name=None, matched_for=None, no_match=False)
+            stored.update(
+                product_id=None,
+                matched_name=None,
+                matched_for=None,
+                matched_term=None,
+                no_match=False,
+            )
         elif item.description is not None and item.description != old_description:
             # You edited the description: a product ID there picks the exact product.
             if explicit := find_product_id(item.description):

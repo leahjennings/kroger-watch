@@ -39,6 +39,49 @@ _LOGGER = logging.getLogger(__name__)
 
 PRODUCT_ID_RE = re.compile(r"\b(\d{13})\b")
 PURCHASE_LOG_DAYS = 365
+NO_MATCH_RETRY = timedelta(hours=24)
+MAX_SEARCHES_PER_ITEM = 8
+
+# Words Kroger's search trips over; sizes are better left to the matched product.
+FILLER_WORDS = {
+    "a", "an", "and", "&", "or", "of", "the", "with", "for",
+    "pk", "pks", "pack", "packs", "ct", "count", "oz", "fl", "lb", "lbs",
+    "can", "cans", "bottle", "bottles", "box", "bag",
+}
+SIZE_RE = re.compile(r"^\d+(\.\d+)?(pk|ct|oz|lb|lbs|l|ml|g)?$")
+
+
+def search_candidates(text: str) -> list[str]:
+    """Search terms to try, most specific first.
+
+    1. exactly what was typed
+    2. without filler words and sizes ("and", "12 pk", "oz")
+    3. dropping one word at a time, starting from the end (never the first
+       word, which is usually the brand)
+    4. shorter and shorter, keeping the first two words at least
+    """
+    words = text.split()
+    cleaned = [
+        w
+        for w in words
+        if w.lower().strip(",.()") not in FILLER_WORDS
+        and not SIZE_RE.match(w.lower().strip(",.()"))
+    ] or words
+    candidates = [text, " ".join(cleaned)]
+    if len(cleaned) >= 3:
+        for i in range(len(cleaned) - 1, 0, -1):
+            candidates.append(" ".join(cleaned[:i] + cleaned[i + 1 :]))
+    for n in range(len(cleaned) - 1, 1, -1):
+        candidates.append(" ".join(cleaned[:n]))
+
+    seen: set[str] = set()
+    unique = []
+    for term in candidates:
+        key = term.lower()
+        if len(term) >= 3 and key not in seen:
+            seen.add(key)
+            unique.append(term)
+    return unique[:MAX_SEARCHES_PER_ITEM]
 
 
 def find_product_id(text: str | None) -> str | None:
@@ -109,20 +152,46 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
             explicit = find_product_id(summary)
             if explicit:
                 item.update(
-                    product_id=explicit, matched_for=summary, matched_name=None, no_match=False
+                    product_id=explicit,
+                    matched_for=summary,
+                    matched_name=None,
+                    matched_term=None,
+                    no_match=False,
                 )
                 continue
-            results = await self.api.async_search_products(summary, self.location_id)
-            best = pick_best_match(results)
+            # Don't re-search a wording that found nothing more than once a day.
+            if item.get("no_match") and item.get("matched_for") == summary:
+                tried = dt_util.parse_datetime(item.get("no_match_at") or "")
+                if tried and dt_util.utcnow() - tried < NO_MATCH_RETRY:
+                    continue
+
+            best = None
+            matched_term = None
+            for term in search_candidates(summary):
+                best = pick_best_match(
+                    await self.api.async_search_products(term, self.location_id)
+                )
+                if best is not None:
+                    matched_term = term
+                    break
+
             if best is None:
-                item.update(product_id=None, matched_name=None, matched_for=None, no_match=True)
-                continue
-            item.update(
-                product_id=best.product_id,
-                matched_name=best.display_name,
-                matched_for=summary,
-                no_match=False,
-            )
+                item.update(
+                    product_id=None,
+                    matched_name=None,
+                    matched_term=None,
+                    matched_for=summary,
+                    no_match=True,
+                    no_match_at=dt_util.utcnow().isoformat(),
+                )
+            else:
+                item.update(
+                    product_id=best.product_id,
+                    matched_name=best.display_name,
+                    matched_term=None if matched_term == summary else matched_term,
+                    matched_for=summary,
+                    no_match=False,
+                )
             self.storage.async_schedule_save()
 
     async def _async_update_data(self) -> dict[str, Product]:
