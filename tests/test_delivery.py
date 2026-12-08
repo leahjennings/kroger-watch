@@ -16,7 +16,7 @@ async def test_delivery_follows_flag_and_unavailable_items(
     # Like the holiday Coke Zero: in stock, but Kroger offers it no way at all.
     products[EGGS]["items"][0]["inventory"]["stockLevel"] = "HIGH"
     products[EGGS]["items"][0]["fulfillment"] = {
-        "curbside": False, "delivery": False, "instore": False, "shiptohome": False
+        "curbside": False, "delivery": False, "inStore": False, "shipToHome": False
     }
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()

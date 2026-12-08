@@ -54,7 +54,7 @@ def product(pid: str, desc: str, regular: float, promo: float, stock: str, deliv
                 "fulfillment": {
                     "curbside": True,
                     "delivery": delivery,
-                    "instore": True,
+                    "inStore": True,
                     "shiptohome": False,
                 },
             }

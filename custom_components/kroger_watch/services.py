@@ -16,7 +16,7 @@ from homeassistant.core import (
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from .api import KrogerApiError, pick_best_match
+from .api import KrogerApiError, deliverable_at, pick_best_match
 from .const import (
     DEFAULT_MODALITY,
     DOMAIN,
@@ -269,7 +269,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if product is None:
                 return "not carried"
             return {
-                "delivery": product.delivery,
+                "deliverable": deliverable_at(product),
+                "delivery_flag": product.delivery,
+                "stock": product.stock_level,
+                "price": product.regular_price,
                 "pickup": product.curbside,
                 "in_store": product.in_store,
             }
@@ -278,7 +281,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         candidates = []
         for loc in locations:
             try:
-                found = await runtime.api.async_get_products(ids, loc.location_id)
+                found = await runtime.api.async_get_products_one_by_one(ids, loc.location_id)
             except KrogerApiError as err:
                 results.append({"location_id": loc.location_id, "error": str(err)})
                 continue
@@ -293,7 +296,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             if no:
                 row["not_deliverable_item"] = flags(b)
             results.append(row)
-            if a is not None and a.delivery and (not no or b is None or not b.delivery):
+            if deliverable_at(a) and (not no or not deliverable_at(b)):
                 candidates.append(row)
         return {
             "store": runtime.coordinator.location_id,

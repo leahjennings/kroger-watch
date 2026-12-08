@@ -177,7 +177,8 @@ class Product:
             stock_level=inventory.get("stockLevel"),
             delivery=bool(fulfillment.get("delivery")),
             curbside=bool(fulfillment.get("curbside")),
-            in_store=bool(fulfillment.get("instore")),
+            # Kroger returns camelCase (inStore); older docs show lowercase.
+            in_store=bool(fulfillment.get("inStore", fulfillment.get("instore"))),
             image_url=image_url,
             page_path=raw.get("productPageURI"),
             allergens=tuple(allergens),
@@ -232,9 +233,24 @@ class Location:
         )
 
 
+def deliverable_at(product: Product | None) -> bool:
+    """Can Kroger Delivery actually fill this product from this location?
+
+    The delivery flag only says the location *can* deliver the product. It
+    also has to be in stock there and have a price; an out-of-stock product
+    at the delivery location still reports delivery=true with no price.
+    """
+    return bool(
+        product
+        and product.delivery
+        and product.in_stock
+        and product.regular_price is not None
+    )
+
+
 def with_delivery_from(product: Product, other: Product | None) -> Product:
-    """Use another location's delivery flag (where Kroger Delivery comes from)."""
-    return replace(product, delivery=bool(other and other.delivery))
+    """Use the delivery location's answer (where Kroger Delivery comes from)."""
+    return replace(product, delivery=deliverable_at(other))
 
 
 def pick_best_match(products: list[Product]) -> Product | None:
