@@ -46,6 +46,7 @@ from .const import (
     OPT_AD_FILTER,
     OPT_AD_TERMS,
     OPT_AD_ZIP,
+    OPT_ALLERGENS,
     OPT_FREQUENT_COUNT,
     OPT_FREQUENT_DAYS,
     OPT_FREQUENT_MIN,
@@ -239,6 +240,9 @@ class KrogerOptionsFlow(OptionsFlow):
                     OPT_FREQUENT_MIN,
                     default=opts.get(OPT_FREQUENT_MIN, DEFAULT_FREQUENT_MIN),
                 ): _number(1, 10, "purchases"),
+                vol.Optional(
+                    OPT_ALLERGENS, default=opts.get(OPT_ALLERGENS, "")
+                ): TextSelector(),
                 vol.Required(
                     OPT_AD_ENABLED, default=opts.get(OPT_AD_ENABLED, True)
                 ): BooleanSelector(),

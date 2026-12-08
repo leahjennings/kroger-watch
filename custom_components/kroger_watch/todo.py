@@ -37,6 +37,8 @@ def _price_line(coordinator: KrogerCoordinator, product_id: str | None) -> str |
     if product is None:
         return None
     parts = []
+    if warning := coordinator.allergen_warning(product):
+        parts.append(warning)
     if product.on_sale:
         parts.append(f"ON SALE ${product.promo_price:.2f} (reg ${product.regular_price:.2f})")
     elif product.regular_price is not None:

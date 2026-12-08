@@ -126,11 +126,19 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
         delivery_status = "Delivery OK" if product.delivery else "No delivery"
         if not product.in_stock:
             delivery_status += " · out of stock in store"
+        warning = self.coordinator.allergen_warning(product)
+        notes = " · ".join(p for p in (warning, deal, delivery_status) if p)
         return {
             "product_id": product.product_id,
             "section": section,
+            "notes": notes,
             "deal": deal,
             "delivery_status": delivery_status,
+            "allergen_warning": warning,
+            "allergens": [
+                {"name": name, "level": level or "Contains"} for name, level in product.allergens
+            ],
+            "allergens_text": product.allergens_text,
             "brand": product.brand,
             "size": product.size,
             "regular_price": product.regular_price,

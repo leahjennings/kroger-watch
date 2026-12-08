@@ -15,6 +15,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .allergens import allergen_warning, parse_watch_list
 from .api import KrogerApi, KrogerApiError, KrogerAuthError, Product, pick_best_match
 from .const import (
     CONF_LOCATION_ID,
@@ -26,6 +27,7 @@ from .const import (
     DOMAIN,
     EVENT_AVAILABLE,
     EVENT_SALE,
+    OPT_ALLERGENS,
     OPT_FREQUENT_COUNT,
     OPT_FREQUENT_DAYS,
     OPT_FREQUENT_MIN,
@@ -122,6 +124,15 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
     def location_id(self) -> str:
         """Store whose prices we watch."""
         return self.config_entry.data[CONF_LOCATION_ID]
+
+    @property
+    def allergen_watch(self) -> list[str]:
+        """Allergens to warn about (from options)."""
+        return parse_watch_list(self.config_entry.options.get(OPT_ALLERGENS))
+
+    def allergen_warning(self, product: Product | None) -> str | None:
+        """Warning text for a product, or None."""
+        return allergen_warning(product, self.allergen_watch) if product else None
 
     @property
     def location_name(self) -> str:
@@ -271,6 +282,7 @@ class KrogerCoordinator(DataUpdateCoordinator[dict[str, Product]]):
             "delivery": product.delivery,
             "url": product.url,
             "image_url": product.image_url,
+            "allergen_warning": self.allergen_warning(product),
             "lists": sorted(self.sources.get(product.product_id, set())),
             "store": self.location_name,
         }

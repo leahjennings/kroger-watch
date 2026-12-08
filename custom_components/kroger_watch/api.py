@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import Any
@@ -57,6 +58,30 @@ class Product:
     # replaced by the filter.fulfillment=dth answer when that check succeeds.
     delivery_flag: bool = False
     delivery_source: str = "flag"
+    # (name, level) pairs from Kroger, e.g. ("Milk and its derivatives", "Contains")
+    allergens: tuple[tuple[str, str], ...] = ()
+    allergens_text: str | None = None
+
+    @property
+    def has_allergen_data(self) -> bool:
+        return bool(self.allergens or self.allergens_text)
+
+    def contained_allergens(self) -> list[str]:
+        """Lowercased text of everything Kroger says the product *contains*."""
+        # Only "Contains" (or no level given). Not "May contain",
+        # "Does not contain" or "Free from".
+        found = [
+            name.lower()
+            for name, level in self.allergens
+            if not level.strip() or level.strip().lower().startswith("contain")
+        ]
+        if self.allergens_text:
+            # "Contains: Milk, Wheat." (ignore "may contain" sentences)
+            for sentence in re.split(r"[.;]", self.allergens_text):
+                lower = sentence.lower().strip()
+                if lower.startswith("contains"):
+                    found.append(lower)
+        return found
 
     @property
     def on_sale(self) -> bool:
@@ -127,6 +152,18 @@ class Product:
                 if image.get("perspective") == "front":
                     break
 
+        allergens: list[tuple[str, str]] = []
+        for entry in raw.get("allergens") or []:
+            if isinstance(entry, dict):
+                name = str(entry.get("name") or "").strip()
+                level = str(
+                    entry.get("levelOfContainmentName") or entry.get("levelOfContainment") or ""
+                ).strip()
+                if name:
+                    allergens.append((name, level))
+            elif isinstance(entry, str) and entry.strip():
+                allergens.append((entry.strip(), "Contains"))
+
         product_id = str(raw.get("productId") or raw.get("upc") or "")
         return cls(
             product_id=product_id,
@@ -143,6 +180,8 @@ class Product:
             in_store=bool(fulfillment.get("instore")),
             image_url=image_url,
             page_path=raw.get("productPageURI"),
+            allergens=tuple(allergens),
+            allergens_text=raw.get("allergensDescription") or None,
         )
 
     def as_dict(self) -> dict[str, Any]:

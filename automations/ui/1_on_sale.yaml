@@ -13,7 +13,7 @@ actions:
       message: >-
         {{ trigger.event.data.name }}: ${{ '%.2f' | format(trigger.event.data.sale_price) }}
         (reg ${{ '%.2f' | format(trigger.event.data.regular_price) }},
-        save ${{ '%.2f' | format(trigger.event.data.savings) }}).{{ '' if trigger.event.data.delivery else ' Not available for delivery right now.' }}
+        save ${{ '%.2f' | format(trigger.event.data.savings) }}).{{ '' if trigger.event.data.delivery else ' Not available for delivery right now.' }}{{ ' ' ~ trigger.event.data.allergen_warning ~ '.' if trigger.event.data.allergen_warning else '' }}
       data:
         group: kroger
         tag: "kroger-{{ trigger.event.data.product_id }}"

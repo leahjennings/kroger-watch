@@ -16,6 +16,12 @@ It needs the free **auto-entities** card: HACS > search "auto-entities" > Downlo
 
 The Watchlist to-do list still works, so you can add items by voice ("Add milk to Kroger Watchlist").
 
+## Allergen warnings
+
+Under **Configure**, list allergens to warn about (comma-separated, for example `dairy, gluten`). Tiles, the watchlist, the status line and sale/delivery notifications then show **⚠ Contains ...** when Kroger's allergen data marks a watched item as *Contains* one of them. "May contain", "Does not contain" and "Free from" are ignored. `gluten` also covers wheat, barley and rye; `dairy` covers milk, lactose, casein and whey.
+
+Items with no allergen data from Kroger show **Allergens: unknown**, never as safe. This is a heads-up, not a guarantee: Kroger's data can be missing or out of date and recipes change, so always check the label. Weekly ad deals have no allergen data.
+
 ## Weekly ad deals (buy X get Y)
 
 Kroger's product API only has one sale price per item, so multi-buy deals like "Buy 3 Get 2 FREE" never show up in the price sensors. Kroger's weekly ad is published through Flipp, so Kroger Watch also searches this week's ad for your ZIP code a few times a day and keeps Kroger items with buy-get wording.
@@ -34,7 +40,7 @@ Flipp's data feed is unofficial and undocumented, so it can change without notic
 | `text.kroger_<store>_watch_an_item` | Type a product here to start watching it. The box clears itself, and its `status` attribute says what it matched (or that nothing matched). `unmatched` lists watchlist items with no Kroger match yet. |
 | `todo.kroger_<store>_watchlist` | The same watchlist as a to-do list, for voice. Add things like "fairlife 2% milk" or a 13-digit Kroger product ID. Check an item off to pause it. |
 | `todo.kroger_<store>_frequently_bought` | Your most-bought items, rebuilt on the 1st of each month. Delete one to stop watching it. |
-| `sensor.<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, `deal`, `delivery_status`, `section` (sale, watchlist or frequent), stock level and a link. |
+| `sensor.<product>` | One per watched product. The state is today's price. Attributes include regular price, sale price, savings, `notes` (what tiles show), `deal`, `delivery_status`, `allergen_warning`, `allergens`, `section` (sale, watchlist or frequent), stock level and a link. |
 | `sensor.kroger_<store>_items_on_sale` | How many watched items are on sale, with the list in attributes. |
 | `sensor.kroger_<store>_items_watched` | Count, plus anything not available for delivery or not found at your store. |
 

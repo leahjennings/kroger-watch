@@ -75,8 +75,7 @@ views:
                 color: green
                 state_content:
                   - state
-                  - deal
-                  - delivery_status
+                  - notes
                 tap_action:
                   action: perform-action
                   perform_action: kroger_watch.add_to_cart
@@ -116,8 +115,7 @@ views:
                 type: tile
                 state_content:
                   - state
-                  - deal
-                  - delivery_status
+                  - notes
                 tap_action:
                   action: perform-action
                   perform_action: kroger_watch.add_to_cart
@@ -156,8 +154,7 @@ views:
                 color: blue-grey
                 state_content:
                   - state
-                  - deal
-                  - delivery_status
+                  - notes
                 tap_action:
                   action: perform-action
                   perform_action: kroger_watch.add_to_cart

@@ -62,12 +62,14 @@
           "weekly_ad_enabled": "Check the weekly ad for multi-buy deals",
           "weekly_ad_zip": "Weekly ad ZIP code",
           "weekly_ad_terms": "Weekly ad search terms",
-          "weekly_ad_filter": "Only deals mentioning"
+          "weekly_ad_filter": "Only deals mentioning",
+          "allergen_warnings": "Warn about allergens"
         },
         "data_description": {
           "frequent_count": "Set to 0 to turn the auto list off.",
           "weekly_ad_terms": "Comma-separated. Each term is searched in Kroger's weekly ad.",
-          "weekly_ad_filter": "Comma-separated. A deal must mention at least one of these (for example 12 pk). Leave blank for every buy-get deal found by the search terms."
+          "weekly_ad_filter": "Comma-separated. A deal must mention at least one of these (for example 12 pk). Leave blank for every buy-get deal found by the search terms.",
+          "allergen_warnings": "Comma-separated, for example: dairy, gluten. Uses Kroger's allergen data and only items marked Contains. Kroger's data can be missing or out of date, so always check the label."
         }
       }
     }

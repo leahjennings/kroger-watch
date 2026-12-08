@@ -66,6 +66,14 @@ BASE_PRODUCTS = {
     MILK: product(MILK, "Kroger 2% Reduced Fat Milk", 3.49, 2.99, "HIGH", True),
     EGGS: product(EGGS, "Kroger Grade A Large Eggs", 4.29, 0, "TEMPORARILY_OUT_OF_STOCK", False),
 }
+BASE_PRODUCTS[MILK]["allergens"] = [
+    {"name": "Milk and its derivatives", "levelOfContainmentName": "Contains"},
+    {"name": "Wheat", "levelOfContainmentName": "May Contain"},
+]
+BASE_PRODUCTS[EGGS]["allergens"] = [
+    {"name": "Eggs", "levelOfContainmentName": "Contains"},
+    {"name": "Milk", "levelOfContainmentName": "Does Not Contain"},
+]
 
 
 @pytest.fixture(autouse=True)

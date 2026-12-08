@@ -12,7 +12,7 @@ actions:
       title: "Available for delivery"
       message: >-
         {{ trigger.event.data.name }} is available for delivery from Kroger
-        {{ trigger.event.data.store }} at ${{ '%.2f' | format(trigger.event.data.price) }}.
+        {{ trigger.event.data.store }} at ${{ '%.2f' | format(trigger.event.data.price) }}.{{ ' ' ~ trigger.event.data.allergen_warning ~ '.' if trigger.event.data.allergen_warning else '' }}
       data:
         group: kroger
         tag: "kroger-{{ trigger.event.data.product_id }}"

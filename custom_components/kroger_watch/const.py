@@ -36,6 +36,8 @@ OPT_AD_FILTER = "weekly_ad_filter"
 DEFAULT_AD_TERMS = "coca-cola, coke, pepsi, dr pepper, sprite, soda"
 DEFAULT_AD_FILTER = "12 pk, 12pk, 12 pack, 12 ct, 12 oz cans"
 
+OPT_ALLERGENS = "allergen_warnings"
+
 MODALITIES = ["DELIVERY", "PICKUP"]
 
 OUT_OF_STOCK = "TEMPORARILY_OUT_OF_STOCK"
