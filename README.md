@@ -8,6 +8,7 @@ It signs in with your own Kroger account. It only reads your profile ID and adds
 
 `dashboards/kroger.yaml` is a ready-made dashboard: a text box to start watching an item, then tiles grouped into **On sale now**, **Watching** and **Frequently bought**. Each tile shows the price, the deal and delivery status.
 
+- **Colors:** red = not available for delivery, yellow = allergen warning (or allergens unknown), green = good. Red wins if both apply.
 - **Tap** a tile to add it to your Kroger cart (it asks first).
 - **Press and hold** to stop watching (it asks first).
 - **Double tap** for details.

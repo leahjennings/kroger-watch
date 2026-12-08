@@ -68,3 +68,42 @@ async def test_allergen_warnings_on_tiles(
     await hass.services.async_call("text", "set_value", {"entity_id": text, "value": "milk"}, blocking=True)
     await hass.async_block_till_done()
     assert hass.states.get(text).attributes["status"].endswith("⚠ Contains dairy.")
+
+
+async def test_tile_colors(
+    hass: HomeAssistant, kroger_api, products, setup_credentials, config_entry
+) -> None:
+    hass.config_entries.async_update_entry(config_entry, options={"allergen_warnings": "dairy"})
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    for pid in (MILK, EGGS):
+        await hass.services.async_call(DOMAIN, "watch", {"term": pid}, blocking=True)
+    await hass.async_block_till_done()
+    reg = er.async_get(hass)
+
+    def color(pid: str) -> str:
+        eid = reg.async_get_entity_id("sensor", DOMAIN, f"{config_entry.entry_id}_product_{pid}")
+        return hass.states.get(eid).attributes["tile_color"]
+
+    assert color(MILK) == "yellow"  # deliverable, contains dairy
+    assert color(EGGS) == "red"  # no delivery
+    products[EGGS]["items"][0]["fulfillment"]["delivery"] = True
+    await config_entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert color(EGGS) == "green"
+
+
+def test_dashboard_tiles_grouped_by_color() -> None:
+    from pathlib import Path
+
+    import yaml
+
+    d = yaml.safe_load((Path(__file__).parent.parent / "dashboards" / "kroger.yaml").read_text())
+    grids = [c for c in d["views"][0]["cards"] if c.get("card", {}).get("type") == "grid"]
+    assert [g["card"]["title"] for g in grids] == ["On sale now", "Watching", "Frequently bought"]
+    for g in grids:
+        colors = [f["attributes"]["tile_color"] for f in g["filter"]["include"]]
+        assert colors == ["red", "yellow", "green"]
+        for f in g["filter"]["include"]:
+            assert f["options"]["color"] == f["attributes"]["tile_color"]
+            assert f["options"]["name"] == {"type": "entity"}

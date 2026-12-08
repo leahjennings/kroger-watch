@@ -128,9 +128,18 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
             delivery_status += " · out of stock in store"
         warning = self.coordinator.allergen_warning(product)
         notes = " · ".join(p for p in (warning, deal, delivery_status) if p)
+        # Dashboard color: red = no delivery, yellow = allergen warning
+        # (including unknown), green = good.
+        if not product.delivery:
+            tile_color = "red"
+        elif warning:
+            tile_color = "yellow"
+        else:
+            tile_color = "green"
         return {
             "product_id": product.product_id,
             "section": section,
+            "tile_color": tile_color,
             "notes": notes,
             "deal": deal,
             "delivery_status": delivery_status,

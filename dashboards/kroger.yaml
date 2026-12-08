@@ -6,168 +6,346 @@
 # name it "Kroger". Open it, tap the pencil (Edit), then the three-dot menu >
 # Raw configuration editor. Replace everything with this file and Save.
 #
+# Tile colors: red = not available for delivery, yellow = allergen warning
+#              (or allergens unknown), green = good.
 # Tiles: tap = add to your Kroger cart (asks first)
 #        press and hold = stop watching (asks first)
 #        double tap = details
 
 title: Kroger
 views:
-  - title: Kroger
-    path: kroger
-    icon: mdi:cart
-    cards:
-      - type: custom:auto-entities
-        card:
-          type: entities
-          title: Watch an item
-          state_color: false
-        show_empty: false
-        filter:
-          include:
-            - entity_id: "text.*watch_an_item"
-              options:
-                name: "Type an item, then press Return"
-
-      - type: markdown
-        content: >-
-          {% set t = states.text | selectattr('attributes.unmatched', 'defined') | list | first %}
-          {% if t is defined %}
-          {% if t.attributes.status %}{{ t.attributes.status }}{% else %}Type an item above to start watching it.{% endif %}
-          {% if t.attributes.unmatched %}
-
-          **No match yet:** {{ t.attributes.unmatched | join(', ') }}
-          {% endif %}
-          {% endif %}
-
-      - type: markdown
-        title: Weekly ad deals
-        content: >-
-          {% set s = states.sensor | selectattr('attributes.ad_deals', 'defined') | list | first %}
-          {% if s is not defined or s.state in ['unavailable', 'unknown'] %}
-          Couldn't check the weekly ad right now.
-          {% elif s.attributes.ad_deals | count == 0 %}
-          No buy-get deals on your list in this week's ad.
-          {% else %}
-          {% for d in s.attributes.ad_deals %}
-          **{{ d.deal }}**: {{ d.name }}{% if d.price_text %} ({{ d.price_text }}){% endif %}{% if d.valid_to %}, ends {{ as_timestamp(d.valid_to) | timestamp_custom('%a %b %-d') }}{% endif %}
-
-          {% endfor %}
-          {% endif %}
-
-      - type: custom:auto-entities
-        card:
-          type: grid
-          title: On sale now
-          columns: 1
-          square: false
-        card_param: cards
-        show_empty: false
+- title: Kroger
+  path: kroger
+  icon: mdi:cart
+  cards:
+  - type: custom:auto-entities
+    card:
+      type: entities
+      title: Watch an item
+      state_color: false
+    show_empty: false
+    filter:
+      include:
+      - entity_id: text.*watch_an_item
+        options:
+          name: Type an item, then press Return
+  - type: markdown
+    content: |-
+      {% set t = states.text | selectattr('attributes.unmatched', 'defined') | list | first %} {% if t is defined %} {% if t.attributes.status %}{{ t.attributes.status }}{% else %}Type an item above to start watching it.{% endif %} {% if t.attributes.unmatched %}
+      **No match yet:** {{ t.attributes.unmatched | join(', ') }} {% endif %} {% endif %}
+  - type: markdown
+    title: Weekly ad deals
+    content: |-
+      {% set s = states.sensor | selectattr('attributes.ad_deals', 'defined') | list | first %} {% if s is not defined or s.state in ['unavailable', 'unknown'] %} Couldn't check the weekly ad right now. {% elif s.attributes.ad_deals | count == 0 %} No buy-get deals on your list in this week's ad. {% else %} {% for d in s.attributes.ad_deals %} **{{ d.deal }}**: {{ d.name }}{% if d.price_text %} ({{ d.price_text }}){% endif %}{% if d.valid_to %}, ends {{ as_timestamp(d.valid_to) | timestamp_custom('%a %b %-d') }}{% endif %}
+      {% endfor %} {% endif %}
+  - type: custom:auto-entities
+    card:
+      type: grid
+      title: On sale now
+      columns: 1
+      square: false
+    card_param: cards
+    show_empty: false
+    filter:
+      include:
+      - domain: sensor
+        attributes:
+          section: sale
+          tile_color: red
+          product_id: '*'
         sort:
           method: name
-        filter:
-          include:
-            - domain: sensor
-              attributes:
-                section: sale
-                product_id: "*"
-              options:
-                type: tile
-                color: green
-                state_content:
-                  - state
-                  - notes
-                tap_action:
-                  action: perform-action
-                  perform_action: kroger_watch.add_to_cart
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Add this item to your Kroger cart?
-                hold_action:
-                  action: perform-action
-                  perform_action: kroger_watch.stop_watching
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Stop watching this item?
-                double_tap_action:
-                  action: more-info
-
-      - type: custom:auto-entities
-        card:
-          type: grid
-          title: Watching
-          columns: 1
-          square: false
-        card_param: cards
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: red
+      - domain: sensor
+        attributes:
+          section: sale
+          tile_color: yellow
+          product_id: '*'
         sort:
           method: name
-        else:
-          type: markdown
-          content: Nothing on your watchlist yet. Type an item above, or say "Add milk to Kroger Watchlist."
-        filter:
-          include:
-            - domain: sensor
-              attributes:
-                section: watchlist
-                product_id: "*"
-              options:
-                type: tile
-                state_content:
-                  - state
-                  - notes
-                tap_action:
-                  action: perform-action
-                  perform_action: kroger_watch.add_to_cart
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Add this item to your Kroger cart?
-                hold_action:
-                  action: perform-action
-                  perform_action: kroger_watch.stop_watching
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Stop watching this item?
-                double_tap_action:
-                  action: more-info
-
-      - type: custom:auto-entities
-        card:
-          type: grid
-          title: Frequently bought
-          columns: 1
-          square: false
-        card_param: cards
-        show_empty: false
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: yellow
+      - domain: sensor
+        attributes:
+          section: sale
+          tile_color: green
+          product_id: '*'
         sort:
           method: name
-        filter:
-          include:
-            - domain: sensor
-              attributes:
-                section: frequent
-                product_id: "*"
-              options:
-                type: tile
-                color: blue-grey
-                state_content:
-                  - state
-                  - notes
-                tap_action:
-                  action: perform-action
-                  perform_action: kroger_watch.add_to_cart
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Add this item to your Kroger cart?
-                hold_action:
-                  action: perform-action
-                  perform_action: kroger_watch.stop_watching
-                  data:
-                    entity_id: this.entity_id
-                  confirmation:
-                    text: Stop watching this item?
-                double_tap_action:
-                  action: more-info
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: green
+  - type: custom:auto-entities
+    card:
+      type: grid
+      title: Watching
+      columns: 1
+      square: false
+    card_param: cards
+    else:
+      type: markdown
+      content: Nothing on your watchlist yet. Type an item above, or say "Add milk to Kroger Watchlist."
+    filter:
+      include:
+      - domain: sensor
+        attributes:
+          section: watchlist
+          tile_color: red
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: red
+      - domain: sensor
+        attributes:
+          section: watchlist
+          tile_color: yellow
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: yellow
+      - domain: sensor
+        attributes:
+          section: watchlist
+          tile_color: green
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: green
+  - type: custom:auto-entities
+    card:
+      type: grid
+      title: Frequently bought
+      columns: 1
+      square: false
+    card_param: cards
+    show_empty: false
+    filter:
+      include:
+      - domain: sensor
+        attributes:
+          section: frequent
+          tile_color: red
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: red
+      - domain: sensor
+        attributes:
+          section: frequent
+          tile_color: yellow
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: yellow
+      - domain: sensor
+        attributes:
+          section: frequent
+          tile_color: green
+          product_id: '*'
+        sort:
+          method: name
+        options:
+          type: tile
+          state_content:
+          - state
+          - notes
+          tap_action:
+            action: perform-action
+            perform_action: kroger_watch.add_to_cart
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Add this item to your Kroger cart?
+          hold_action:
+            action: perform-action
+            perform_action: kroger_watch.stop_watching
+            data:
+              entity_id: this.entity_id
+            confirmation:
+              text: Stop watching this item?
+          double_tap_action:
+            action: more-info
+          name:
+            type: entity
+          color: green
