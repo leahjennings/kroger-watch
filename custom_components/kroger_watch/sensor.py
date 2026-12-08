@@ -102,7 +102,7 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
         product = self._product
         if product and product.on_sale:
             return "mdi:sale"
-        if product and not product.in_stock:
+        if product and not product.delivery and not product.in_stock:
             return "mdi:cart-off"
         return "mdi:cart-outline"
 
@@ -123,12 +123,9 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
         else:
             section = "watchlist" if SOURCE_WATCHLIST in lists else "frequent"
             deal = "Regular price"
+        delivery_status = "Delivery OK" if product.delivery else "No delivery"
         if not product.in_stock:
-            delivery_status = "Out of stock"
-        elif product.delivery:
-            delivery_status = "Delivery OK"
-        else:
-            delivery_status = "No delivery"
+            delivery_status += " · out of stock in store"
         return {
             "product_id": product.product_id,
             "section": section,
@@ -141,6 +138,7 @@ class KrogerProductSensor(KrogerEntity, SensorEntity):
             "on_sale": product.on_sale,
             "savings": product.savings,
             "stock_level": product.stock_level,
+            "in_stock_at_store": product.in_stock,
             "delivery": product.delivery,
             "available_for_delivery": product.available_for_delivery,
             "curbside": product.curbside,

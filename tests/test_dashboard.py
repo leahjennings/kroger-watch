@@ -88,7 +88,20 @@ async def test_dashboard_flow(
     assert milk.attributes["delivery_status"] == "Delivery OK"
     assert eggs.attributes["section"] == "watchlist"
     assert eggs.attributes["deal"] == "Regular price"
-    assert eggs.attributes["delivery_status"] == "Out of stock"
+    assert eggs.attributes["delivery_status"] == "No delivery · out of stock in store"
+
+    # Out of stock at the store but Kroger Delivery still has it.
+    products[EGGS]["items"][0]["fulfillment"]["delivery"] = True
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    eggs = hass.states.get(eggs.entity_id)
+    assert eggs.attributes["delivery_status"] == "Delivery OK · out of stock in store"
+    assert eggs.attributes["available_for_delivery"] is True
+    assert eggs.attributes["in_stock_at_store"] is False
+    products[EGGS]["items"][0]["fulfillment"]["delivery"] = False
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    eggs = hass.states.get(eggs.entity_id)
 
     # Voice list still shows both.
     todo = er.async_get(hass).async_get_entity_id("todo", DOMAIN, f"{config_entry.entry_id}_watchlist")

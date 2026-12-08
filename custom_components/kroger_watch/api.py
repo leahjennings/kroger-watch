@@ -77,13 +77,18 @@ class Product:
 
     @property
     def in_stock(self) -> bool:
-        """False only when Kroger says the item is temporarily out of stock."""
+        """Store shelf stock (what pickup and in-store use).
+
+        False only when Kroger says the item is temporarily out of stock at
+        the store. Kroger Delivery can come from elsewhere, so this does not
+        decide delivery.
+        """
         return self.stock_level != OUT_OF_STOCK
 
     @property
     def available_for_delivery(self) -> bool:
-        """Offered for delivery from this store and not out of stock."""
-        return self.delivery and self.in_stock
+        """Kroger offers this item for delivery from this store."""
+        return self.delivery
 
     @property
     def url(self) -> str:
